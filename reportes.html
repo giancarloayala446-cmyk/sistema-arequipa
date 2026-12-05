@@ -1,0 +1,1007 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reportes | Sistema de ventas</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#172033;padding:24px}
+.container{max-width:1400px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font-size:26px}
+.sub{color:#64748b;font-size:13px;margin-top:6px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+button,a.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
+.primary{background:#2563eb;color:white}
+.green{background:#15803d;color:white}
+.light{background:#e2e8f0;color:#334155}
+.filters,.panel,.stat{background:white;border:1px solid #e2e8f0;border-radius:14px}
+.filters{padding:17px;margin-bottom:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:end}
+label{font-size:12px;color:#64748b;display:block;margin-bottom:6px}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat{padding:18px}
+.stat span{font-size:12px;color:#64748b}
+.stat strong{display:block;font-size:24px;margin-top:8px}
+.panel{padding:18px;margin-bottom:18px;box-shadow:0 3px 12px #00000008}
+.panel h2{font-size:17px;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:650px}
+th,td{padding:11px 10px;border:1px solid #e2e8f0;text-align:left;font-size:12px}
+th{background:#eff6ff;color:#1e3a8a}
+.low th{background:#fff1f2;color:#9f1239}
+.low-alert{background:#fff1f2;color:#9f1239;font-weight:bold}
+.muted{color:#64748b;font-size:12px}
+.status{font-size:13px;color:#64748b;margin-bottom:12px}
+.msg{display:none;padding:12px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.msg.error{display:block;background:#fee2e2;color:#991b1b}
+.msg.ok{display:block;background:#dcfce7;color:#166534}
+@media(max-width:900px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .filters{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ body{padding:12px}
+ .stats,.filters,.grid2{grid-template-columns:1fr}
+ .panel{padding:13px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+ <div>
+  <h1>📊 Reportes del negocio</h1>
+  <div class="sub">Ventas, productos más vendidos y control de stock bajo.</div>
+  <div class="status" id="sessionStatus">Verificando sesión...</div>
+ </div>
+ <div class="actions">
+  <a class="btn light" href="dashboard.html">← Dashboard</a>
+  <button class="light" id="refreshBtn">↻ Actualizar</button>
+  <button class="green" id="exportBtn">⬇ Descargar Excel</button>
+ </div>
+</header>
+
+<div id="message" class="msg"></div>
+
+<section class="filters">
+ <div>
+  <label for="fromDate">Desde</label>
+  <input type="date" id="fromDate">
+ </div>
+ <div>
+  <label for="toDate">Hasta</label>
+  <input type="date" id="toDate">
+ </div>
+ <div>
+  <label for="stockLimit">Umbral de stock bajo</label>
+  <input type="number" id="stockLimit" value="8" min="0">
+ </div>
+ <div>
+  <button class="primary" id="applyBtn" style="width:100%">Aplicar filtros</button>
+ </div>
+</section>
+
+<section class="stats">
+ <div class="stat"><span>Ventas del periodo</span><strong id="salesCount">0</strong></div>
+ <div class="stat"><span>Ingresos del periodo</span><strong id="revenue">S/ 0.00</strong></div>
+ <div class="stat"><span>Unidades vendidas</span><strong id="unitsSold">0</strong></div>
+ <div class="stat"><span>Productos por agotar</span><strong id="lowCount">0</strong></div>
+</section>
+
+<div class="grid2">
+ <section class="panel">
+  <h2>💰 Ventas por método de pago</h2>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Método</th><th>N.º de ventas</th><th>Total</th></tr></thead>
+    <tbody id="paymentRows"></tbody>
+   </table>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>🏆 Productos más vendidos</h2>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Producto</th><th>Código</th><th>Unidades</th><th>Importe</th></tr></thead>
+    <tbody id="topRows"></tbody>
+   </table>
+  </div>
+ </section>
+</div>
+
+<section class="panel low">
+ <h2>⚠️ Stock por agotar (menos de <span id="thresholdLabel">8</span> unidades)</h2>
+
+ <p class="muted">
+  Se muestran productos con existencia menor al umbral indicado.
+  Los productos con exactamente 8 unidades no aparecen cuando el umbral es 8.
+ </p>
+
+ <div class="actions" style="margin-bottom:14px">
+  <button class="green" id="exportStockBtn">
+   📥 Descargar faltantes en Excel
+  </button>
+ </div>
+
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Código</th>
+     <th>Producto</th>
+     <th>Categoría</th>
+     <th>Marca</th>
+     <th>Stock actual</th>
+     <th>Stock mínimo registrado</th>
+     <th>Precio de venta</th>
+    </tr>
+   </thead>
+   <tbody id="lowRows"></tbody>
+  </table>
+ </div>
+</section>
+
+<section class="panel">
+ <h2>🧾 Detalle de ventas del periodo</h2>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Boleta</th>
+     <th>Fecha</th>
+     <th>Cliente</th>
+     <th>Productos / unidades</th>
+     <th>Método</th>
+     <th>Total</th>
+     <th>Usuario</th>
+    </tr>
+   </thead>
+   <tbody id="salesRows"></tbody>
+  </table>
+ </div>
+</section>
+
+<p class="muted">
+ Los reportes se calculan con los documentos actuales de Firestore:
+ colecciones <b>ventas</b> y <b>productos</b>.
+ La utilidad no se estima porque la venta no guarda necesariamente
+ el costo histórico de cada producto.
+</p>
+
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import ExcelJS from "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/+esm";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+ authDomain:"bitel-247cf.firebaseapp.com",
+ projectId:"bitel-247cf",
+ storageBucket:"bitel-247cf.firebasestorage.app",
+ messagingSenderId:"773176941580",
+ appId:"1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const auth=getAuth(app);
+
+const $=id=>document.getElementById(id);
+
+let allSales=[];
+let allProducts=[];
+let filteredSales=[];
+let lowProducts=[];
+
+const money=n=>"S/ "+Number(n||0).toFixed(2);
+
+function dateOf(v){
+ if(v?.creadoEn?.toDate)return v.creadoEn.toDate();
+ if(v?.fechaTexto){
+  const d=new Date(v.fechaTexto);
+  if(!isNaN(d))return d;
+ }
+ return null;
+}
+
+function showError(t){
+ $("message").textContent=t;
+ $("message").className="msg error";
+}
+
+function showOk(t){
+ $("message").textContent=t;
+ $("message").className="msg ok";
+}
+
+const currentUser=await new Promise(resolve=>{
+ const unsub=onAuthStateChanged(auth,u=>{
+  unsub();
+  resolve(u);
+ });
+});
+
+if(!currentUser){
+ location.replace("login.html");
+ throw new Error("Sesión no iniciada");
+}
+
+$("sessionStatus").textContent="Sesión activa: "+(currentUser.email||"Usuario");
+
+// CARGAR DATOS DE FIREBASE
+async function loadData(){
+ $("refreshBtn").disabled=true;
+ $("message").className="msg";
+ $("sessionStatus").textContent="Cargando datos...";
+
+ try{
+  const [s,p]=await Promise.all([
+   getDocs(collection(db,"ventas")),
+   getDocs(collection(db,"productos"))
+  ]);
+
+  allSales=s.docs.map(d=>({id:d.id,...d.data()}));
+  allProducts=p.docs.map(d=>({id:d.id,...d.data()}));
+
+  $("sessionStatus").textContent=
+   `Datos actualizados · ${allSales.length} ventas · ${allProducts.length} productos`;
+
+  render();
+
+ }catch(e){
+  console.error(e);
+  showError("No se pudieron leer los datos: "+(e.code||e.message)+
+  ". Revisa las reglas de Firestore para ventas y productos.");
+ }finally{
+  $("refreshBtn").disabled=false;
+ }
+}
+
+// MOSTRAR REPORTES EN PANTALLA
+function render(){
+ const from=$("fromDate").value;
+ const to=$("toDate").value;
+ const threshold=Math.max(0,Number($("stockLimit").value||8));
+
+ $("thresholdLabel").textContent=threshold;
+
+ filteredSales=allSales.filter(v=>{
+  const d=dateOf(v);
+
+  if(from&&(!d||d<new Date(from+"T00:00:00")))return false;
+  if(to&&(!d||d>new Date(to+"T23:59:59")))return false;
+
+  return true;
+ });
+
+ lowProducts=allProducts
+  .filter(p=>Number(p.cantidad||0)<threshold)
+  .sort((a,b)=>Number(a.cantidad||0)-Number(b.cantidad||0));
+
+ const revenue=filteredSales.reduce(
+  (s,v)=>s+Number(v.total||0),0
+ );
+
+ const units=filteredSales.reduce(
+  (s,v)=>s+(Array.isArray(v.items)?
+   v.items.reduce((n,i)=>n+Number(i.cantidad||0),0):0),0
+ );
+
+ $("salesCount").textContent=filteredSales.length;
+ $("revenue").textContent=money(revenue);
+ $("unitsSold").textContent=units;
+ $("lowCount").textContent=lowProducts.length;
+
+ // VENTAS POR MÉTODO DE PAGO
+ const methods={};
+
+ filteredSales.forEach(v=>{
+  const m=v.metodoPago||"No especificado";
+
+  if(!methods[m])methods[m]={count:0,total:0};
+
+  methods[m].count++;
+  methods[m].total+=Number(v.total||0);
+ });
+
+ $("paymentRows").innerHTML="";
+
+ Object.entries(methods).sort((a,b)=>b[1].total-a[1].total)
+ .forEach(([m,x])=>{
+  const tr=document.createElement("tr");
+
+  [m,x.count,money(x.total)].forEach(t=>{
+   const td=document.createElement("td");
+   td.textContent=t;
+   tr.appendChild(td);
+  });
+
+  $("paymentRows").appendChild(tr);
+ });
+
+ if(!Object.keys(methods).length){
+  $("paymentRows").innerHTML=
+   '<tr><td colspan="3">Sin ventas en el periodo</td></tr>';
+ }
+
+ // PRODUCTOS MÁS VENDIDOS
+ const top={};
+
+ filteredSales.forEach(v=>(v.items||[]).forEach(i=>{
+  const key=String(i.codigo||i.productoId||i.nombre||"Producto");
+
+  if(!top[key]){
+   top[key]={
+    name:i.nombre||"Producto",
+    code:i.codigo||"",
+    units:0,
+    total:0
+   };
+  }
+
+  top[key].units+=Number(i.cantidad||0);
+  top[key].total+=Number(
+   i.importe??(Number(i.precio||0)*Number(i.cantidad||0))
+  );
+ }));
+
+ const topList=Object.entries(top)
+  .sort((a,b)=>b[1].units-a[1].units)
+  .slice(0,10);
+
+ $("topRows").innerHTML="";
+
+ topList.forEach(([k,x])=>{
+  const tr=document.createElement("tr");
+
+  [x.name,x.code,x.units,money(x.total)].forEach(t=>{
+   const td=document.createElement("td");
+   td.textContent=t;
+   tr.appendChild(td);
+  });
+
+  $("topRows").appendChild(tr);
+ });
+
+ if(!topList.length){
+  $("topRows").innerHTML=
+   '<tr><td colspan="4">Sin productos vendidos</td></tr>';
+ }
+
+ // STOCK POR AGOTAR
+ $("lowRows").innerHTML="";
+
+ lowProducts.forEach(p=>{
+  const tr=document.createElement("tr");
+
+  [
+   p.codigo||p.id,
+   p.nombre,
+   p.categoria,
+   p.marca,
+   Number(p.cantidad||0),
+   Number(p.minimo||0),
+   money(p.venta)
+  ].forEach((t,idx)=>{
+   const td=document.createElement("td");
+   td.textContent=String(t??"—");
+
+   if(idx===4)td.className="low-alert";
+
+   tr.appendChild(td);
+  });
+
+  $("lowRows").appendChild(tr);
+ });
+
+ if(!lowProducts.length){
+  $("lowRows").innerHTML=
+   '<tr><td colspan="7">No hay productos por debajo del umbral.</td></tr>';
+ }
+
+ // DETALLE DE VENTAS
+ $("salesRows").innerHTML="";
+
+ filteredSales.slice()
+ .sort((a,b)=>(dateOf(b)?.getTime()||0)-(dateOf(a)?.getTime()||0))
+ .forEach(v=>{
+  const units=(v.items||[]).reduce(
+   (n,i)=>n+Number(i.cantidad||0),0
+  );
+
+  const tr=document.createElement("tr");
+
+  [
+   v.numeroBoleta||"—",
+   v.fechaTexto||(dateOf(v)?.toLocaleString("es-PE")||"—"),
+   v.cliente||"Cliente general",
+   units,
+   v.metodoPago||"—",
+   money(v.total),
+   v.usuarioCorreo||"—"
+  ].forEach(t=>{
+   const td=document.createElement("td");
+   td.textContent=String(t??"—");
+   tr.appendChild(td);
+  });
+
+  $("salesRows").appendChild(tr);
+ });
+
+ if(!filteredSales.length){
+  $("salesRows").innerHTML=
+   '<tr><td colspan="7">No hay ventas en el periodo seleccionado.</td></tr>';
+ }
+}
+
+// FORMATO DE ENCABEZADOS EXCEL
+function styleHeader(row){
+ row.eachCell(c=>{
+  c.font={
+   bold:true,
+   color:{argb:"FFFFFFFF"}
+  };
+
+  c.fill={
+   type:"pattern",
+   pattern:"solid",
+   fgColor:{argb:"FF1E3A8A"}
+  };
+
+  c.alignment={
+   vertical:"middle",
+   horizontal:"center",
+   wrapText:true
+  };
+
+  c.border={
+   top:{style:"thin",color:{argb:"FFCBD5E1"}},
+   left:{style:"thin",color:{argb:"FFCBD5E1"}},
+   bottom:{style:"thin",color:{argb:"FFCBD5E1"}},
+   right:{style:"thin",color:{argb:"FFCBD5E1"}}
+  };
+ });
+
+ row.height=24;
+}
+
+// BORDES Y FILAS ALTERNADAS
+function styleBody(ws){
+ ws.eachRow((row,r)=>{
+  if(r>1){
+   row.eachCell(c=>{
+    c.border={
+     top:{style:"thin",color:{argb:"FFE2E8F0"}},
+     left:{style:"thin",color:{argb:"FFE2E8F0"}},
+     bottom:{style:"thin",color:{argb:"FFE2E8F0"}},
+     right:{style:"thin",color:{argb:"FFE2E8F0"}}
+    };
+
+    c.alignment={
+     vertical:"middle",
+     wrapText:true
+    };
+
+    if(r%2===0){
+     c.fill={
+      type:"pattern",
+      pattern:"solid",
+      fgColor:{argb:"FFF8FAFC"}
+     };
+    }
+   });
+  }
+ });
+}
+
+// CREAR HOJAS DEL EXCEL
+function addSheet(wb,name,title,headers,rows,widths){
+ const ws=wb.addWorksheet(name);
+
+ ws.addRow([title]);
+ ws.mergeCells(1,1,1,headers.length);
+
+ ws.getCell(1,1).font={
+  bold:true,
+  size:16,
+  color:{argb:"FF1E3A8A"}
+ };
+
+ ws.getCell(1,1).alignment={vertical:"middle"};
+ ws.getRow(1).height=30;
+
+ ws.addRow(headers);
+ styleHeader(ws.getRow(2));
+
+ rows.forEach(r=>ws.addRow(r));
+
+ ws.columns=headers.map((h,i)=>({
+  width:widths?.[i]||20
+ }));
+
+ ws.views=[{state:"frozen",ySplit:2}];
+
+ ws.autoFilter={
+  from:{row:2,column:1},
+  to:{row:2,column:headers.length}
+ };
+
+ styleBody(ws);
+
+ return ws;
+}
+
+// DESCARGAR SOLO LOS PRODUCTOS FALTANTES
+async function descargarFaltantesExcel(){
+
+ const btn=$("exportStockBtn");
+
+ btn.disabled=true;
+ btn.textContent="Preparando faltantes...";
+
+ try{
+
+  if(!allProducts.length){
+   showError("No hay productos cargados en el inventario.");
+   return;
+  }
+
+  const limite=Math.max(0,Number($("stockLimit").value||8));
+
+  const faltantes=allProducts
+   .filter(p=>Number(p.cantidad||0)<limite)
+   .sort((a,b)=>Number(a.cantidad||0)-Number(b.cantidad||0));
+
+  if(!faltantes.length){
+   showError("No hay productos por debajo de "+limite+" unidades para descargar.");
+   return;
+  }
+
+  const wb=new ExcelJS.Workbook();
+
+  wb.creator="Sistema de ventas";
+  wb.created=new Date();
+
+  const ws=wb.addWorksheet("Productos por reponer");
+
+  ws.addRow(["LISTA DE PRODUCTOS POR REPONER"]);
+  ws.mergeCells("A1:H1");
+
+  ws.getCell("A1").font={
+   bold:true,
+   size:16,
+   color:{argb:"FFFFFFFF"}
+  };
+
+  ws.getCell("A1").fill={
+   type:"pattern",
+   pattern:"solid",
+   fgColor:{argb:"FF9F1239"}
+  };
+
+  ws.getCell("A1").alignment={
+   vertical:"middle",
+   horizontal:"center"
+  };
+
+  ws.getRow(1).height=30;
+
+  ws.addRow([
+   "Código",
+   "Producto",
+   "Categoría",
+   "Marca",
+   "Stock actual",
+   "Stock mínimo registrado",
+   "Unidades para llegar al umbral",
+   "Precio de venta"
+  ]);
+
+  styleHeader(ws.getRow(2));
+
+  faltantes.forEach(p=>{
+
+   const stock=Number(p.cantidad||0);
+
+   const row=ws.addRow([
+    p.codigo||p.id,
+    p.nombre||"",
+    p.categoria||"",
+    p.marca||"",
+    stock,
+    Number(p.minimo||0),
+    Math.max(0,limite-stock),
+    Number(p.venta||0)
+   ]);
+
+   row.eachCell(cell=>{
+    cell.border={
+     top:{style:"thin",color:{argb:"FFCBD5E1"}},
+     bottom:{style:"thin",color:{argb:"FFCBD5E1"}},
+     left:{style:"thin",color:{argb:"FFCBD5E1"}},
+     right:{style:"thin",color:{argb:"FFCBD5E1"}}
+    };
+
+    cell.alignment={
+     vertical:"middle",
+     wrapText:true
+    };
+   });
+
+   row.getCell(5).font={
+    bold:true,
+    color:{argb:"FFDC2626"}
+   };
+
+   row.getCell(5).fill={
+    type:"pattern",
+    pattern:"solid",
+    fgColor:{argb:"FFFFE4E6"}
+   };
+  });
+
+  ws.columns=[
+   {width:20},
+   {width:30},
+   {width:22},
+   {width:22},
+   {width:16},
+   {width:23},
+   {width:27},
+   {width:18}
+  ];
+
+  ws.getColumn(8).numFmt='"S/ " #,##0.00';
+
+  ws.views=[{state:"frozen",ySplit:2}];
+
+  ws.autoFilter={
+   from:{row:2,column:1},
+   to:{row:2,column:8}
+  };
+
+  const buffer=await wb.xlsx.writeBuffer();
+
+  const blob=new Blob([buffer],{
+   type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="productos_por_reponer_"+
+   new Date().toISOString().slice(0,10)+".xlsx";
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  showOk("Lista descargada: "+faltantes.length+" productos por reponer.");
+
+ }catch(e){
+
+  console.error(e);
+  showError("No se pudo generar la lista de faltantes: "+e.message);
+
+ }finally{
+
+  btn.disabled=false;
+  btn.textContent="📥 Descargar faltantes en Excel";
+
+ }
+}
+
+// DESCARGAR REPORTE GENERAL CON 6 HOJAS
+async function exportExcel(){
+
+ const btn=$("exportBtn");
+
+ btn.disabled=true;
+ btn.textContent="Preparando Excel...";
+
+ try{
+
+  const wb=new ExcelJS.Workbook();
+
+  wb.creator="Sistema de ventas";
+  wb.created=new Date();
+
+  const total=filteredSales.reduce(
+   (s,v)=>s+Number(v.total||0),0
+  );
+
+  const units=filteredSales.reduce(
+   (s,v)=>s+(v.items||[]).reduce(
+    (n,i)=>n+Number(i.cantidad||0),0
+   ),0
+  );
+
+  const methods={};
+
+  filteredSales.forEach(v=>{
+   const m=v.metodoPago||"No especificado";
+
+   if(!methods[m])methods[m]={count:0,total:0};
+
+   methods[m].count++;
+   methods[m].total+=Number(v.total||0);
+  });
+
+  const top={};
+
+  filteredSales.forEach(v=>(v.items||[]).forEach(i=>{
+   const k=String(i.codigo||i.productoId||i.nombre||"Producto");
+
+   if(!top[k]){
+    top[k]={
+     name:i.nombre||"Producto",
+     code:i.codigo||"",
+     units:0,
+     total:0
+    };
+   }
+
+   top[k].units+=Number(i.cantidad||0);
+
+   top[k].total+=Number(
+    i.importe??(Number(i.precio||0)*Number(i.cantidad||0))
+   );
+  }));
+
+  const period=
+   ($("fromDate").value||"Inicio")+" al "+
+   ($("toDate").value||"Hoy");
+
+  // HOJA 1: RESUMEN
+  const summary=wb.addWorksheet("Resumen");
+
+  summary.addRow(["REPORTE GENERAL DE VENTAS E INVENTARIO"]);
+  summary.mergeCells("A1:D1");
+
+  summary.getCell("A1").font={
+   bold:true,
+   size:16,
+   color:{argb:"FFFFFFFF"}
+  };
+
+  summary.getCell("A1").fill={
+   type:"pattern",
+   pattern:"solid",
+   fgColor:{argb:"FF1E3A8A"}
+  };
+
+  summary.getRow(1).height=30;
+
+  [
+   ["Periodo",period],
+   ["Fecha de descarga",new Date()],
+   ["Ventas registradas",filteredSales.length],
+   ["Ingresos totales",total],
+   ["Unidades vendidas",units],
+   ["Productos por agotar",lowProducts.length],
+   ["Regla de stock bajo","Stock actual menor que "+$("stockLimit").value+" unidades"]
+  ].forEach(r=>summary.addRow(r));
+
+  summary.columns=[
+   {width:30},
+   {width:38},
+   {width:20},
+   {width:20}
+  ];
+
+  summary.eachRow((r,i)=>{
+   r.eachCell(c=>{
+    c.border={
+     top:{style:"thin",color:{argb:"FFCBD5E1"}},
+     left:{style:"thin",color:{argb:"FFCBD5E1"}},
+     bottom:{style:"thin",color:{argb:"FFCBD5E1"}},
+     right:{style:"thin",color:{argb:"FFCBD5E1"}}
+    };
+
+    if(i>1&&i%2===0){
+     c.fill={
+      type:"pattern",
+      pattern:"solid",
+      fgColor:{argb:"FFF1F5F9"}
+     };
+    }
+   });
+  });
+
+  summary.getCell("B3").numFmt="dd/mm/yyyy hh:mm";
+  summary.getCell("B5").numFmt='"S/ " #,##0.00';
+
+  // HOJA 2: VENTAS
+  addSheet(
+   wb,
+   "Ventas",
+   "DETALLE DE VENTAS",
+   [
+    "Boleta","Fecha","Cliente","Documento cliente",
+    "Método de pago","Referencia","Unidades",
+    "Subtotal","Total","Usuario","Observación"
+   ],
+   filteredSales.map(v=>[
+    v.numeroBoleta||"",
+    dateOf(v),
+    v.cliente||"Cliente general",
+    v.documentoCliente||"",
+    v.metodoPago||"",
+    v.referenciaPago||"",
+    (v.items||[]).reduce((n,i)=>n+Number(i.cantidad||0),0),
+    Number(v.subtotal||v.total||0),
+    Number(v.total||0),
+    v.usuarioCorreo||"",
+    v.observacion||""
+   ]),
+   [22,22,24,20,18,18,12,15,15,28,30]
+  );
+
+  const wsV=wb.getWorksheet("Ventas");
+
+  wsV.getColumn(2).numFmt="dd/mm/yyyy hh:mm";
+
+  [8,9].forEach(c=>{
+   wsV.getColumn(c).numFmt='"S/ " #,##0.00';
+  });
+
+  // HOJA 3: PRODUCTOS VENDIDOS
+  addSheet(
+   wb,
+   "Productos vendidos",
+   "RESUMEN DE PRODUCTOS VENDIDOS",
+   ["Código","Producto","Unidades vendidas","Importe vendido"],
+   Object.values(top)
+    .sort((a,b)=>b.units-a.units)
+    .map(x=>[x.code,x.name,x.units,x.total]),
+   [22,34,20,20]
+  );
+
+  wb.getWorksheet("Productos vendidos")
+   .getColumn(4).numFmt='"S/ " #,##0.00';
+
+  // HOJA 4: PAGOS
+  addSheet(
+   wb,
+   "Pagos",
+   "VENTAS POR MÉTODO DE PAGO",
+   ["Método de pago","Cantidad de ventas","Importe total"],
+   Object.entries(methods).map(([m,x])=>[
+    m,x.count,x.total
+   ]),
+   [25,22,22]
+  );
+
+  wb.getWorksheet("Pagos")
+   .getColumn(3).numFmt='"S/ " #,##0.00';
+
+  // HOJA 5: STOCK POR AGOTAR
+  const lowRows=lowProducts.map(p=>[
+   p.codigo||p.id,
+   p.nombre||"",
+   p.categoria||"",
+   p.marca||"",
+   Number(p.cantidad||0),
+   Number(p.minimo||0),
+   Number(p.venta||0)
+  ]);
+
+  const lowWs=addSheet(
+   wb,
+   "Stock por agotar",
+   "PRODUCTOS CON STOCK MENOR AL UMBRAL",
+   [
+    "Código","Producto","Categoría","Marca",
+    "Stock actual","Stock mínimo registrado","Precio de venta"
+   ],
+   lowRows,
+   [22,34,22,22,15,22,18]
+  );
+
+  lowWs.getColumn(7).numFmt='"S/ " #,##0.00';
+
+  lowWs.eachRow((r,i)=>{
+   if(i>2&&Number(r.getCell(5).value)<Number($("stockLimit").value||8)){
+    r.getCell(5).font={
+     bold:true,
+     color:{argb:"FF9F1239"}
+    };
+
+    r.getCell(5).fill={
+     type:"pattern",
+     pattern:"solid",
+     fgColor:{argb:"FFFFE4E6"}
+    };
+   }
+  });
+
+  // HOJA 6: INVENTARIO COMPLETO
+  addSheet(
+   wb,
+   "Inventario completo",
+   "INVENTARIO ACTUAL",
+   [
+    "Código","Producto","Categoría","Marca",
+    "Stock actual","Stock mínimo","Precio compra","Precio venta"
+   ],
+   allProducts.map(p=>[
+    p.codigo||p.id,
+    p.nombre||"",
+    p.categoria||"",
+    p.marca||"",
+    Number(p.cantidad||0),
+    Number(p.minimo||0),
+    Number(p.compra||0),
+    Number(p.venta||0)
+   ]),
+   [22,34,22,22,15,15,18,18]
+  );
+
+  const inv=wb.getWorksheet("Inventario completo");
+
+  [7,8].forEach(c=>{
+   inv.getColumn(c).numFmt='"S/ " #,##0.00';
+  });
+
+  // DESCARGAR ARCHIVO GENERAL
+  const buffer=await wb.xlsx.writeBuffer();
+
+  const blob=new Blob([buffer],{
+   type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="reporte_ventas_inventario_"+
+   new Date().toISOString().slice(0,10)+".xlsx";
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+  showOk(
+   "Excel descargado. Incluye las 6 hojas del reporte general."
+  );
+
+ }catch(e){
+
+  console.error(e);
+  showError("No se pudo generar el Excel: "+e.message);
+
+ }finally{
+
+  btn.disabled=false;
+  btn.textContent="⬇ Descargar Excel";
+
+ }
+}
+
+// BOTONES
+$("applyBtn").addEventListener("click",render);
+$("refreshBtn").addEventListener("click",loadData);
+$("exportBtn").addEventListener("click",exportExcel);
+$("exportStockBtn").addEventListener("click",descargarFaltantesExcel);
+$("stockLimit").addEventListener("change",render);
+
+// INICIAR
+loadData();
+
+</script>
+</body>
+</html>

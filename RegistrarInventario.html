@@ -1,0 +1,678 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario - Registrar Productos</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    padding: 30px;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 25px #0001;
+}
+
+h2 { margin-top: 0; }
+.subtitle { color: #64748b; }
+
+.status {
+    font-size: 13px;
+    margin: 15px 0;
+    color: #64748b;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.full { grid-column: 1 / -1; }
+
+label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input {
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    width: 100%;
+    font-size: 14px;
+}
+
+input:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+.scanrow {
+    display: flex;
+    gap: 10px;
+}
+
+.scanrow input { flex: 1; }
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 17px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.save {
+    background: #2563eb;
+    color: white;
+}
+
+.clear {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.edit {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 8px 12px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+#mensaje {
+    margin-top: 20px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 25px;
+    min-width: 850px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    font-size: 13px;
+}
+
+th { background: #f8fafc; }
+
+@media(max-width:650px) {
+    body { padding: 10px; }
+    .container { padding: 18px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .full { grid-column: auto; }
+    .scanrow { flex-direction: column; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>📦 Registrar producto</h2>
+    <p class="subtitle">
+        Sistema de inventario conectado a Firebase.
+    </p>
+
+    <div class="status" id="conexion">
+        🟡 Conectando con Firebase...
+    </div>
+
+    <form id="formProducto">
+
+        <div class="form-grid">
+
+            <div class="field full">
+                <label>Código de barras (opcional)</label>
+
+                <div class="scanrow">
+                    <input
+                        id="codigo"
+                        autocomplete="off"
+                        placeholder="Escanea o escribe el código. También puedes dejarlo vacío"
+                    >
+
+                    <button type="button" class="clear" id="buscar">
+                        Buscar
+                    </button>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Nombre del producto *</label>
+                <input id="nombre" required placeholder="Nombre del producto">
+            </div>
+
+            <div class="field">
+                <label>Categoría *</label>
+                <input id="categoria" required placeholder="Ej. Abarrotes">
+            </div>
+
+            <div class="field">
+                <label>Marca *</label>
+                <input id="marca" required placeholder="Marca del producto">
+            </div>
+
+            <div class="field">
+                <label>Precio de compra (S/) *</label>
+                <input id="compra" type="number" min="0" step="0.01" required>
+            </div>
+
+            <div class="field">
+                <label>Precio de venta (S/) *</label>
+                <input id="venta" type="number" min="0" step="0.01" required>
+            </div>
+
+            <div class="field">
+                <label>Cantidad inicial *</label>
+                <input id="cantidad" type="number" min="0" step="1" required>
+            </div>
+
+            <div class="field">
+                <label>Stock mínimo *</label>
+                <input id="minimo" type="number" min="0" step="1" required>
+            </div>
+
+        </div>
+
+        <div class="actions">
+            <button type="button" class="clear" id="nuevo">
+                Limpiar
+            </button>
+
+            <button type="submit" class="save" id="guardar">
+                Guardar producto
+            </button>
+        </div>
+
+    </form>
+
+    <div id="mensaje"></div>
+
+    <h3>📋 Productos registrados</h3>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Marca</th>
+                    <th>Compra</th>
+                    <th>Venta</th>
+                    <th>Stock</th>
+                    <th>Mínimo</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+
+            <tbody id="lista">
+                <tr>
+                    <td colspan="9">Cargando productos...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script type="module">
+
+// ======================================
+// 1. CONEXIÓN FIREBASE
+// ======================================
+
+import {
+    initializeApp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc,
+    addDoc,
+    deleteDoc,
+    collection,
+    onSnapshot,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+    getAuth,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+    authDomain: "bitel-247cf.firebaseapp.com",
+    projectId: "bitel-247cf",
+    storageBucket: "bitel-247cf.firebasestorage.app",
+    messagingSenderId: "773176941580",
+    appId: "1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+// ======================================
+// 2. VERIFICAR SESIÓN
+// ======================================
+
+const usuarioActual = await new Promise((resolve) => {
+    const cancelar = onAuthStateChanged(auth, (user) => {
+        cancelar();
+        resolve(user);
+    });
+});
+
+if (!usuarioActual) {
+    window.location.replace("login.html");
+    throw new Error("Sesión no iniciada.");
+}
+
+const db = getFirestore(app);
+
+// ======================================
+// 3. ELEMENTOS
+// ======================================
+
+const form = document.getElementById("formProducto");
+const codigo = document.getElementById("codigo");
+const mensaje = document.getElementById("mensaje");
+const guardar = document.getElementById("guardar");
+const lista = document.getElementById("lista");
+const conexion = document.getElementById("conexion");
+
+let documentoActual = null;
+let codigoOriginal = "";
+let buscando = false;
+let guardando = false;
+
+function aviso(texto, color = "green") {
+    mensaje.textContent = texto;
+    mensaje.style.color = color;
+}
+
+// ======================================
+// 4. LIMPIAR FORMULARIO
+// ======================================
+
+function limpiarFormulario() {
+    form.reset();
+
+    documentoActual = null;
+    codigoOriginal = "";
+
+    guardar.textContent = "Guardar producto";
+    guardar.disabled = false;
+
+    aviso("");
+    codigo.focus();
+}
+
+document.getElementById("nuevo").addEventListener(
+    "click",
+    limpiarFormulario
+);
+
+// ======================================
+// 5. CARGAR PRODUCTO PARA EDITAR
+// ======================================
+
+function cargarDatos(p, id) {
+    codigo.value = p.codigo || "";
+
+    document.getElementById("nombre").value = p.nombre || "";
+    document.getElementById("categoria").value = p.categoria || "";
+    document.getElementById("marca").value = p.marca || "";
+
+    document.getElementById("compra").value = p.compra ?? 0;
+    document.getElementById("venta").value = p.venta ?? 0;
+    document.getElementById("cantidad").value = p.cantidad ?? 0;
+    document.getElementById("minimo").value = p.minimo ?? 0;
+
+    documentoActual = id;
+    codigoOriginal = p.codigo || "";
+
+    guardar.textContent = "Actualizar producto";
+    guardar.disabled = false;
+}
+
+// ======================================
+// 6. BUSCAR POR CÓDIGO DE BARRAS
+// ======================================
+
+async function buscarProducto() {
+    const code = codigo.value.trim();
+
+    if (!code) {
+        aviso("Escribe o escanea un código para buscar.", "red");
+        return;
+    }
+
+    if (buscando) return;
+
+    buscando = true;
+
+    try {
+        const referencia = doc(db, "productos", code);
+        const resultado = await getDoc(referencia);
+
+        if (resultado.exists()) {
+            const p = resultado.data();
+
+            cargarDatos(p, resultado.id);
+
+            aviso(
+                "Producto encontrado. Puedes modificar sus datos.",
+                "green"
+            );
+
+        } else {
+            limpiarFormulario();
+            codigo.value = code;
+
+            aviso(
+                "Código disponible. Registra un producto nuevo.",
+                "#2563eb"
+            );
+
+            document.getElementById("nombre").focus();
+        }
+
+    } catch(error) {
+        console.error(error);
+        aviso("Error al buscar: " + error.message, "red");
+
+    } finally {
+        buscando = false;
+    }
+}
+
+document.getElementById("buscar").addEventListener(
+    "click",
+    buscarProducto
+);
+
+// Lector de código de barras que envía Enter.
+codigo.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        buscarProducto();
+    }
+});
+
+// ======================================
+// 7. GUARDAR O ACTUALIZAR PRODUCTO
+// ======================================
+
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    if (guardando) return;
+
+    const p = {
+        codigo: codigo.value.trim(),
+        nombre: document.getElementById("nombre").value.trim(),
+        categoria: document.getElementById("categoria").value.trim(),
+        marca: document.getElementById("marca").value.trim(),
+        compra: Number(document.getElementById("compra").value),
+        venta: Number(document.getElementById("venta").value),
+        cantidad: Number(document.getElementById("cantidad").value),
+        minimo: Number(document.getElementById("minimo").value)
+    };
+
+    // VALIDACIONES
+    if (
+        !p.nombre ||
+        !p.categoria ||
+        !p.marca ||
+        ![p.compra, p.venta, p.cantidad, p.minimo].every(Number.isFinite) ||
+        p.compra < 0 ||
+        p.venta < 0 ||
+        p.cantidad < 0 ||
+        p.minimo < 0 ||
+        !Number.isInteger(p.cantidad) ||
+        !Number.isInteger(p.minimo)
+    ) {
+        aviso("Revisa los datos ingresados.", "red");
+        return;
+    }
+
+    guardando = true;
+    guardar.disabled = true;
+    guardar.textContent = "Guardando...";
+
+    try {
+
+        // CASO 1: ACTUALIZAR PRODUCTO EXISTENTE
+        if (documentoActual) {
+            const referenciaActual = doc(db, "productos", documentoActual);
+            const datos = await getDoc(referenciaActual);
+
+            if (!datos.exists()) {
+                throw new Error("El producto ya no existe.");
+            }
+
+            const datosAnteriores = datos.data();
+
+            // Si se cambia o asigna un código nuevo.
+            if (p.codigo && p.codigo !== codigoOriginal) {
+                const referenciaCodigo = doc(db, "productos", p.codigo);
+                const duplicado = await getDoc(referenciaCodigo);
+
+                if (duplicado.exists()) {
+                    throw new Error(
+                        "Ese código de barras ya pertenece a otro producto."
+                    );
+                }
+
+                await setDoc(referenciaCodigo, {
+                    ...p,
+                    creadoEn: datosAnteriores.creadoEn || serverTimestamp(),
+                    actualizadoEn: serverTimestamp()
+                });
+
+                await deleteDoc(referenciaActual);
+
+                documentoActual = p.codigo;
+                codigoOriginal = p.codigo;
+
+            } else {
+                await setDoc(referenciaActual, {
+                    ...p,
+                    actualizadoEn: serverTimestamp()
+                }, { merge: true });
+            }
+
+            aviso("¡Producto actualizado correctamente!", "green");
+        }
+
+        // CASO 2: PRODUCTO NUEVO CON CÓDIGO
+        else if (p.codigo) {
+            const referencia = doc(db, "productos", p.codigo);
+            const existente = await getDoc(referencia);
+
+            if (existente.exists()) {
+                cargarDatos(existente.data(), existente.id);
+
+                aviso(
+                    "Este código ya existe. Se cargaron sus datos para editar.",
+                    "red"
+                );
+
+                return;
+            }
+
+            await setDoc(referencia, {
+                ...p,
+                creadoEn: serverTimestamp()
+            });
+
+            aviso(
+                "¡Producto registrado correctamente en Firebase!",
+                "green"
+            );
+        }
+
+        // CASO 3: PRODUCTO NUEVO SIN CÓDIGO
+        else {
+            await addDoc(collection(db, "productos"), {
+                ...p,
+                creadoEn: serverTimestamp()
+            });
+
+            aviso(
+                "¡Producto sin código registrado correctamente!",
+                "green"
+            );
+        }
+
+        limpiarFormulario();
+
+    } catch(error) {
+        console.error("ERROR FIREBASE:", error);
+
+        aviso("Error: " + error.message, "red");
+
+    } finally {
+        guardando = false;
+        guardar.disabled = false;
+
+        guardar.textContent = documentoActual
+            ? "Actualizar producto"
+            : "Guardar producto";
+    }
+});
+
+// ======================================
+// 8. LISTAR PRODUCTOS EN TIEMPO REAL
+// ======================================
+
+onSnapshot(
+    collection(db, "productos"),
+
+    snapshot => {
+        conexion.textContent = "🟢 Conectado a Firebase";
+        lista.innerHTML = "";
+
+        if (snapshot.empty) {
+            lista.innerHTML = `
+                <tr>
+                    <td colspan="9">
+                        Todavía no hay productos registrados.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        snapshot.forEach(documento => {
+            const p = documento.data();
+            const fila = document.createElement("tr");
+
+            const valores = [
+                p.codigo || "Sin código",
+                p.nombre || "",
+                p.categoria || "",
+                p.marca || "",
+                "S/ " + Number(p.compra || 0).toFixed(2),
+                "S/ " + Number(p.venta || 0).toFixed(2),
+                p.cantidad ?? 0,
+                p.minimo ?? 0
+            ];
+
+            valores.forEach(valor => {
+                const td = document.createElement("td");
+                td.textContent = valor;
+                fila.appendChild(td);
+            });
+
+            // BOTÓN EDITAR
+            const tdAccion = document.createElement("td");
+            const botonEditar = document.createElement("button");
+
+            botonEditar.textContent = "Editar";
+            botonEditar.className = "edit";
+
+            botonEditar.addEventListener("click", () => {
+                cargarDatos(p, documento.id);
+
+                aviso("Editando: " + p.nombre, "#2563eb");
+
+                window.scrollTo({
+                    top: 0,
+                    behavior: "smooth"
+                });
+            });
+
+            tdAccion.appendChild(botonEditar);
+            fila.appendChild(tdAccion);
+            lista.appendChild(fila);
+        });
+    },
+
+    error => {
+        console.error("ERROR FIRESTORE:", error);
+
+        conexion.textContent = "🔴 Error de conexión o permisos";
+
+        aviso(
+            "Error al cargar Firestore: " +
+            (error.code || error.message) +
+            ". Verifica las reglas de Firestore.",
+            "red"
+        );
+    }
+);
+
+</script>
+
+</body>
+</html>

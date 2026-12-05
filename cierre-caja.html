@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cierre de caja | Sistema de ventas</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#172033;padding:24px}
+.container{max-width:1400px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font-size:26px}
+.sub,.muted{color:#64748b;font-size:13px;margin-top:6px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+button,a.btn{border:0;border-radius:9px;padding:11px 15px;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.primary{background:#2563eb;color:white}
+.green{background:#15803d;color:white}
+.light{background:#e2e8f0;color:#334155}
+.red{background:#b91c1c;color:white}
+.panel,.stat{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 3px 12px #00000008}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stat span{font-size:12px;color:#64748b}
+.stat strong{display:block;font-size:24px;margin-top:8px}
+.grid2{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+label{display:block;font-size:12px;color:#475569;margin-bottom:6px}
+input,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+textarea{resize:vertical}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:11px 10px;border:1px solid #e2e8f0;text-align:left;font-size:12px}
+th{background:#eff6ff;color:#1e3a8a}
+.status{font-size:13px;color:#64748b;margin:8px 0 14px}
+.msg{display:none;padding:12px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.msg.error{display:block;background:#fee2e2;color:#991b1b}
+.msg.ok{display:block;background:#dcfce7;color:#166534}
+.metric-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:13px}
+.metric-row strong{font-variant-numeric:tabular-nums}
+#ticket{display:none}
+@media(max-width:900px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .grid2{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ body{padding:12px}
+ .stats,.form-grid{grid-template-columns:1fr}
+ .panel{padding:13px}
+}
+@media print{
+ body{padding:0;background:white;color:#000}
+ body *{visibility:hidden!important}
+ #ticket,#ticket *{visibility:visible!important}
+ #ticket{display:block!important;position:absolute;left:0;top:0;width:100%;padding:12px;font-family:Arial,sans-serif}
+ #ticket h1,#ticket h2{text-align:center}
+ #ticket table{min-width:0;width:100%;border-collapse:collapse}
+ #ticket th,#ticket td{border:1px solid #777;padding:5px;font-size:10px;color:#000}
+ #ticket .ticket-meta{font-size:11px;line-height:1.6}
+ .no-print{display:none!important}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container no-print">
+
+<header>
+ <div>
+  <h1>💰 Cierre de caja</h1>
+  <div class="sub">Revisa las ventas del día, imprime el detalle y registra el cierre de caja.</div>
+  <div class="status" id="sessionStatus">Verificando sesión...</div>
+ </div>
+
+ <div class="actions">
+  <a class="btn light" href="dashboard.html">← Dashboard</a>
+  <button class="light" id="refreshBtn">↻ Actualizar</button>
+  <button class="primary" id="printBtn">🖨 Imprimir ventas de hoy</button>
+ </div>
+</header>
+
+<div id="message" class="msg"></div>
+
+<section class="stats">
+ <div class="stat">
+  <span>Ventas pendientes de cierre</span>
+  <strong id="salesCount">0</strong>
+ </div>
+ <div class="stat">
+  <span>Ingresos pendientes</span>
+  <strong id="salesTotal">S/ 0.00</strong>
+ </div>
+ <div class="stat">
+  <span>Ventas en efectivo</span>
+  <strong id="cashSales">S/ 0.00</strong>
+ </div>
+ <div class="stat">
+  <span>Unidades vendidas</span>
+  <strong id="unitsCount">0</strong>
+ </div>
+</section>
+
+<div class="grid2">
+
+ <section class="panel">
+  <h2 style="margin:0 0 14px">🧾 Ventas de hoy pendientes de cierre</h2>
+
+  <p class="muted" style="margin-bottom:14px">
+   Solo aparecen las ventas de hoy que todavía no pertenecen a un cierre de caja.
+  </p>
+
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Boleta</th>
+      <th>Hora</th>
+      <th>Cliente</th>
+      <th>Método de pago</th>
+      <th>Unidades</th>
+      <th>Total</th>
+     </tr>
+    </thead>
+    <tbody id="salesRows">
+     <tr><td colspan="6">Cargando...</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2 style="margin:0 0 14px">📊 Resumen por método de pago</h2>
+  <div id="paymentSummary"></div>
+  <div class="metric-row">
+   <span>Total de ventas pendientes</span>
+   <strong id="summaryTotal">S/ 0.00</strong>
+  </div>
+ </section>
+
+</div>
+
+<section class="panel">
+
+ <h2 style="margin:0 0 8px">🔒 Registrar cierre de caja</h2>
+
+ <p class="muted" style="margin-bottom:16px">
+  Ingresa el efectivo contado físicamente. El sistema compara el monto contado con el efectivo esperado.
+ </p>
+
+ <div class="form-grid">
+
+  <div>
+   <label for="openingCash">Efectivo inicial de caja (S/)</label>
+   <input id="openingCash" type="number" min="0" step="0.01" value="0">
+  </div>
+
+  <div>
+   <label for="cashCounted">Efectivo contado al cierre (S/) *</label>
+   <input id="cashCounted" type="number" min="0" step="0.01" placeholder="Ej. 350.00">
+  </div>
+
+  <div>
+   <label for="cashOut">Retiros / gastos pagados desde caja (S/)</label>
+   <input id="cashOut" type="number" min="0" step="0.01" value="0">
+  </div>
+
+  <div>
+   <label for="closingNotes">Observaciones</label>
+   <textarea id="closingNotes" rows="2" placeholder="Diferencias, incidencias o comentarios..."></textarea>
+  </div>
+
+ </div>
+
+ <div class="metric-row" style="margin-top:14px">
+  <span>Efectivo esperado</span>
+  <strong id="expectedCash">S/ 0.00</strong>
+ </div>
+
+ <div class="metric-row">
+  <span>Diferencia (contado menos esperado)</span>
+  <strong id="difference">S/ 0.00</strong>
+ </div>
+
+ <div class="actions" style="margin-top:16px">
+  <button class="green" id="closeBtn">✓ Confirmar cierre de caja</button>
+ </div>
+
+ <p class="muted" style="margin-top:12px">
+  Al confirmar, las ventas pendientes quedarán asignadas al cierre y dejarán de contar como ventas e ingresos pendientes del día en el dashboard. El historial de ventas no se elimina.
+ </p>
+
+</section>
+
+<section class="panel">
+
+ <h2 style="margin:0 0 14px">📚 Historial de cierres</h2>
+
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Fecha y hora</th>
+     <th>Ventas cerradas</th>
+     <th>Ingresos</th>
+     <th>Efectivo esperado</th>
+     <th>Efectivo contado</th>
+     <th>Diferencia</th>
+     <th>Usuario</th>
+     <th>Acción</th>
+    </tr>
+   </thead>
+   <tbody id="closuresRows">
+    <tr><td colspan="8">Cargando...</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+</section>
+
+</div>
+
+<!-- ÁREA EXCLUSIVA PARA IMPRESIÓN -->
+
+<section id="ticket">
+
+ <h1>CIERRE DE CAJA - DETALLE DE VENTAS</h1>
+
+ <div class="ticket-meta" id="ticketMeta"></div>
+
+ <h2>Ventas del día</h2>
+
+ <table>
+  <thead>
+   <tr>
+    <th>Boleta</th>
+    <th>Hora</th>
+    <th>Cliente</th>
+    <th>Productos</th>
+    <th>Pago</th>
+    <th>Total</th>
+   </tr>
+  </thead>
+  <tbody id="ticketSales"></tbody>
+ </table>
+
+ <h2>Resumen de pagos</h2>
+ <div id="ticketPayments"></div>
+
+ <h2>Resumen de caja</h2>
+ <div id="ticketClosing"></div>
+
+ <p style="text-align:center;margin-top:25px;font-size:11px">
+  Documento interno de control de caja. No es comprobante electrónico SUNAT.
+ </p>
+
+</section>
+
+<script type="module">
+
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getFirestore,
+ collection,
+ getDocs,
+ doc,
+ addDoc,
+ updateDoc,
+ writeBatch,
+ serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+ getAuth,
+ onAuthStateChanged
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+
+/* CONFIGURACIÓN FIREBASE */
+
+const firebaseConfig={
+ apiKey:"AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+ authDomain:"bitel-247cf.firebaseapp.com",
+ projectId:"bitel-247cf",
+ storageBucket:"bitel-247cf.firebasestorage.app",
+ messagingSenderId:"773176941580",
+ appId:"1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const auth=getAuth(app);
+
+const $=id=>document.getElementById(id);
+
+let user=null;
+let pendingSales=[];
+let closures=[];
+
+const money=n=>"S/ "+Number(n||0).toFixed(2);
+const safe=v=>String(v??"—");
+
+
+/* FECHAS */
+
+function localDateKey(d){
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function saleDate(v){
+
+ if(v.creadoEn?.toDate){
+  return v.creadoEn.toDate();
+ }
+
+ if(v.fechaTexto){
+  const d=new Date(v.fechaTexto);
+
+  if(!Number.isNaN(d.getTime())){
+   return d;
+  }
+ }
+
+ return null;
+}
+
+function isToday(v){
+
+ const d=saleDate(v);
+
+ return !!d&&localDateKey(d)===localDateKey(new Date());
+
+}
+
+
+/* MENSAJES */
+
+function showMessage(text,type="ok"){
+ $("message").textContent=text;
+ $("message").className="msg "+type;
+}
+
+function clearMessage(){
+ $("message").textContent="";
+ $("message").className="msg";
+}
+
+
+/* CÁLCULOS */
+
+function paymentTotals(sales){
+
+ const totals={};
+
+ sales.forEach(v=>{
+
+  const method=v.metodoPago||"No especificado";
+
+  totals[method]=(totals[method]||0)+Number(v.total||0);
+
+ });
+
+ return totals;
+}
+
+function unitsOf(v){
+
+ return (v.items||[]).reduce(
+  (n,i)=>n+Number(i.cantidad||0),0
+ );
+
+}
+
+function currentTotals(){
+
+ const total=pendingSales.reduce(
+  (n,v)=>n+Number(v.total||0),0
+ );
+
+ const cash=pendingSales
+  .filter(v=>(v.metodoPago||"").toLowerCase()==="efectivo")
+  .reduce((n,v)=>n+Number(v.total||0),0);
+
+ const units=pendingSales.reduce(
+  (n,v)=>n+unitsOf(v),0
+ );
+
+ return {total,cash,units};
+}
+
+
+/* MOSTRAR VENTAS */
+
+function render(){
+
+ const t=currentTotals();
+
+ $("salesCount").textContent=pendingSales.length;
+ $("salesTotal").textContent=money(t.total);
+ $("cashSales").textContent=money(t.cash);
+ $("unitsCount").textContent=t.units;
+ $("summaryTotal").textContent=money(t.total);
+
+ $("salesRows").innerHTML="";
+
+ if(!pendingSales.length){
+
+  $("salesRows").innerHTML=
+   '<tr><td colspan="6">No hay ventas pendientes de cierre para hoy.</td></tr>';
+
+ }else{
+
+  pendingSales.sort((a,b)=>
+   (saleDate(a)?.getTime()||0)-(saleDate(b)?.getTime()||0)
+  );
+
+  pendingSales.forEach(v=>{
+
+   const d=saleDate(v);
+   const tr=document.createElement("tr");
+
+   [
+    v.numeroBoleta||v.id,
+    d?d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"—",
+    v.cliente||"Cliente general",
+    v.metodoPago||"—",
+    unitsOf(v),
+    money(v.total)
+   ].forEach(x=>{
+
+    const td=document.createElement("td");
+    td.textContent=safe(x);
+    tr.appendChild(td);
+
+   });
+
+   $("salesRows").appendChild(tr);
+
+  });
+
+ }
+
+ const payments=paymentTotals(pendingSales);
+
+ $("paymentSummary").innerHTML="";
+
+ Object.entries(payments).forEach(([name,value])=>{
+
+  const row=document.createElement("div");
+  row.className="metric-row";
+
+  const a=document.createElement("span");
+  a.textContent=name;
+
+  const b=document.createElement("strong");
+  b.textContent=money(value);
+
+  row.append(a,b);
+
+  $("paymentSummary").appendChild(row);
+
+ });
+
+ if(!Object.keys(payments).length){
+
+  $("paymentSummary").innerHTML=
+   '<p class="muted">Sin pagos registrados.</p>';
+
+ }
+
+ updateCashCalculation();
+
+}
+
+
+/* CALCULAR EFECTIVO */
+
+function updateCashCalculation(){
+
+ const opening=Number($("openingCash").value||0);
+ const out=Number($("cashOut").value||0);
+ const cash=currentTotals().cash;
+
+ const expected=opening+cash-out;
+ const counted=Number($("cashCounted").value||0);
+ const diff=counted-expected;
+
+ $("expectedCash").textContent=money(expected);
+ $("difference").textContent=money(diff);
+
+ $("difference").style.color=
+  diff<0?"#b91c1c":diff>0?"#b45309":"#15803d";
+
+}
+
+
+/* CARGAR FIREBASE */
+
+async function loadData(){
+
+ $("refreshBtn").disabled=true;
+ clearMessage();
+
+ try{
+
+  const [salesSnap,closuresSnap]=await Promise.all([
+
+   getDocs(collection(db,"ventas")),
+
+   getDocs(collection(db,"cierresCaja"))
+
+  ]);
+
+  const all=salesSnap.docs.map(d=>({
+   id:d.id,
+   ...d.data()
+  }));
+
+  // Solo ventas de hoy que todavía no tienen cierre.
+  pendingSales=all.filter(v=>
+   isToday(v)&&!v.cierreCajaId
+  );
+
+  closures=closuresSnap.docs.map(d=>({
+   id:d.id,
+   ...d.data()
+  })).sort((a,b)=>
+   (b.closedAt?.toMillis?.()||0)-
+   (a.closedAt?.toMillis?.()||0)
+  );
+
+  $("sessionStatus").textContent=
+   `Sesión activa: ${user.email||"Usuario"} · ${pendingSales.length} ventas pendientes`;
+
+  render();
+  renderClosures();
+
+ }catch(e){
+
+  console.error(e);
+
+  showMessage(
+   "Error cargando caja: "+
+   (e.code||e.message)+
+   ". Revisa las reglas de Firestore.",
+   "error"
+  );
+
+ }finally{
+
+  $("refreshBtn").disabled=false;
+
+ }
+
+}
+
+
+/* HISTORIAL DE CIERRES */
+
+function renderClosures(){
+
+ $("closuresRows").innerHTML="";
+
+ if(!closures.length){
+
+  $("closuresRows").innerHTML=
+   '<tr><td colspan="8">Todavía no hay cierres registrados.</td></tr>';
+
+  return;
+
+ }
+
+ closures.forEach(c=>{
+
+  const d=c.closedAt?.toDate?.();
+  const tr=document.createElement("tr");
+
+  const vals=[
+
+   d?d.toLocaleString("es-PE"):"—",
+   c.salesCount??0,
+   money(c.totalSales),
+   money(c.expectedCash),
+   money(c.cashCounted),
+   money(c.difference),
+   c.userEmail||"—"
+
+  ];
+
+  vals.forEach(v=>{
+
+   const td=document.createElement("td");
+   td.textContent=safe(v);
+   tr.appendChild(td);
+
+  });
+
+  const td=document.createElement("td");
+
+  const btn=document.createElement("button");
+  btn.className="primary";
+  btn.textContent="Ver / imprimir";
+
+  btn.addEventListener("click",()=>printClosure(c.id));
+
+  td.appendChild(btn);
+  tr.appendChild(td);
+
+  $("closuresRows").appendChild(tr);
+
+ });
+
+}
+
+
+/* PREPARAR IMPRESIÓN */
+
+function buildPrint(sales,meta,payments,closing){
+
+ $("ticketMeta").innerHTML="";
+
+ const metaText=document.createElement("p");
+ metaText.textContent=meta;
+
+ $("ticketMeta").appendChild(metaText);
+
+ $("ticketSales").innerHTML="";
+
+ sales.forEach(v=>{
+
+  const d=saleDate(v);
+
+  const names=(v.items||[])
+   .map(i=>`${i.nombre||"Producto"} x${i.cantidad||0}`)
+   .join(", ");
+
+  const tr=document.createElement("tr");
+
+  [
+
+   v.numeroBoleta||v.id,
+
+   d?d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"—",
+
+   v.cliente||"Cliente general",
+
+   names,
+
+   v.metodoPago||"—",
+
+   money(v.total)
+
+  ].forEach(x=>{
+
+   const td=document.createElement("td");
+   td.textContent=safe(x);
+   tr.appendChild(td);
+
+  });
+
+  $("ticketSales").appendChild(tr);
+
+ });
+
+ $("ticketPayments").innerHTML="";
+
+ Object.entries(payments).forEach(([k,v])=>{
+
+  const p=document.createElement("p");
+  p.textContent=`${k}: ${money(v)}`;
+
+  $("ticketPayments").appendChild(p);
+
+ });
+
+ $("ticketClosing").innerHTML="";
+
+ Object.entries(closing).forEach(([k,v])=>{
+
+  const p=document.createElement("p");
+  p.textContent=`${k}: ${v}`;
+
+  $("ticketClosing").appendChild(p);
+
+ });
+
+}
+
+
+/* IMPRIMIR VENTAS DE HOY */
+
+function printToday(){
+
+ const t=currentTotals();
+ const payments=paymentTotals(pendingSales);
+
+ buildPrint(
+
+  pendingSales,
+
+  "Fecha: "+new Date().toLocaleString("es-PE")+
+  " | Usuario: "+(user.email||""),
+
+  payments,
+
+  {
+   "Ventas pendientes":pendingSales.length,
+   "Total de ventas":money(t.total),
+   "Efectivo de ventas":money(t.cash)
+  }
+
+ );
+
+ window.print();
+
+}
+
+
+/* IMPRIMIR UN CIERRE ANTERIOR */
+
+async function printClosure(id){
+
+ const c=closures.find(x=>x.id===id);
+
+ if(!c)return;
+
+ try{
+
+  const salesSnap=await getDocs(collection(db,"ventas"));
+
+  const sales=salesSnap.docs
+   .map(d=>({id:d.id,...d.data()}))
+   .filter(v=>v.cierreCajaId===id);
+
+  const d=c.closedAt?.toDate?.();
+
+  buildPrint(
+
+   sales,
+
+   "Cierre: "+(d?d.toLocaleString("es-PE"):"—")+
+   " | Usuario: "+(c.userEmail||""),
+
+   c.paymentTotals||{},
+
+   {
+
+    "Cantidad de ventas":c.salesCount??sales.length,
+    "Total vendido":money(c.totalSales),
+    "Efectivo inicial":money(c.openingCash),
+    "Efectivo de ventas":money(c.cashSales),
+    "Retiros / gastos":money(c.cashOut),
+    "Efectivo esperado":money(c.expectedCash),
+    "Efectivo contado":money(c.cashCounted),
+    "Diferencia":money(c.difference),
+    "Observaciones":c.notes||"Ninguna"
+
+   }
+
+  );
+
+  window.print();
+
+ }catch(e){
+
+  console.error(e);
+
+  showMessage(
+   "No se pudo recuperar el detalle del cierre: "+e.message,
+   "error"
+  );
+
+ }
+
+}
+
+
+/* CONFIRMAR CIERRE DE CAJA */
+
+async function closeCash(){
+
+ clearMessage();
+
+ if(!pendingSales.length){
+
+  showMessage(
+   "No hay ventas pendientes para cerrar hoy.",
+   "error"
+  );
+
+  return;
+
+ }
+
+ const countedRaw=$("cashCounted").value;
+
+ if(countedRaw===""){
+
+  showMessage(
+   "Ingresa el efectivo contado para confirmar el cierre.",
+   "error"
+  );
+
+  $("cashCounted").focus();
+
+  return;
+
+ }
+
+ const opening=Number($("openingCash").value||0);
+ const cashOut=Number($("cashOut").value||0);
+ const counted=Number(countedRaw);
+
+ if([opening,cashOut,counted].some(n=>
+  !Number.isFinite(n)||n<0
+ )){
+
+  showMessage(
+   "Los importes deben ser números válidos y no negativos.",
+   "error"
+  );
+
+  return;
+
+ }
+
+ const t=currentTotals();
+ const expected=opening+t.cash-cashOut;
+ const difference=counted-expected;
+ const payment=paymentTotals(pendingSales);
+ const count=pendingSales.length;
+
+ if(!confirm(
+  `Vas a cerrar ${count} ventas por ${money(t.total)}. Después del cierre dejarán de aparecer como pendientes en el dashboard. ¿Continuar?`
+ ))return;
+
+ const btn=$("closeBtn");
+
+ btn.disabled=true;
+ btn.textContent="Procesando cierre...";
+
+ try{
+
+  // Crear primero el registro del cierre.
+  const closureRef=await addDoc(
+   collection(db,"cierresCaja"),
+   {
+
+    fechaKey:localDateKey(new Date()),
+    salesCount:count,
+    totalSales:t.total,
+    cashSales:t.cash,
+    paymentTotals:payment,
+    openingCash:opening,
+    cashOut,
+    expectedCash:expected,
+    cashCounted:counted,
+    difference,
+    notes:$("closingNotes").value.trim(),
+    userUid:user.uid,
+    userEmail:user.email||"",
+    status:"procesando",
+    createdAt:serverTimestamp()
+
+   }
+  );
+
+  // Marcar ventas incluidas en el cierre.
+  // Se utilizan bloques de 400 escrituras.
+  for(let i=0;i<pendingSales.length;i+=400){
+
+   const batch=writeBatch(db);
+
+   pendingSales.slice(i,i+400).forEach(v=>{
+
+    batch.update(
+     doc(db,"ventas",v.id),
+     {
+      cierreCajaId:closureRef.id,
+      cerradoEn:serverTimestamp()
+     }
+    );
+
+   });
+
+   await batch.commit();
+
+  }
+
+  await updateDoc(
+   closureRef,
+   {
+    status:"cerrado",
+    closedAt:serverTimestamp()
+   }
+  );
+
+  showMessage(
+   "Cierre de caja registrado. Las ventas se conservaron en el historial y ya no cuentan como pendientes del día."
+  );
+
+  $("cashCounted").value="";
+  $("openingCash").value="0";
+  $("cashOut").value="0";
+  $("closingNotes").value="";
+
+  await loadData();
+
+  // Imprimir el cierre recién realizado.
+  await printClosure(closureRef.id);
+
+ }catch(e){
+
+  console.error(e);
+
+  showMessage(
+   "No se pudo completar el cierre: "+
+   (e.code||e.message)+
+   ". Revisa Firestore. Si el registro quedó en estado procesando, verifica las ventas antes de repetir.",
+   "error"
+  );
+
+ }finally{
+
+  btn.disabled=false;
+  btn.textContent="✓ Confirmar cierre de caja";
+
+ }
+
+}
+
+
+/* AUTENTICACIÓN */
+
+const currentUser=await new Promise(resolve=>{
+
+ const unsub=onAuthStateChanged(auth,u=>{
+  unsub();
+  resolve(u);
+ });
+
+});
+
+if(!currentUser){
+
+ location.replace("login.html");
+
+ throw new Error("Sesión no iniciada");
+
+}
+
+user=currentUser;
+
+$("sessionStatus").textContent=
+ "Sesión activa: "+(user.email||"Usuario");
+
+
+/* EVENTOS */
+
+$("refreshBtn").addEventListener("click",loadData);
+
+$("printBtn").addEventListener("click",printToday);
+
+$("closeBtn").addEventListener("click",closeCash);
+
+["openingCash","cashCounted","cashOut"].forEach(id=>{
+
+ $(id).addEventListener("input",updateCashCalculation);
+
+});
+
+
+/* INICIAR */
+
+loadData();
+
+</script>
+</body>
+</html>

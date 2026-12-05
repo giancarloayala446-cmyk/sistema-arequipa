@@ -1,0 +1,889 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proveedores | Sistema de ventas</title>
+
+<style>
+*{
+ box-sizing:border-box;
+ font-family:Arial,sans-serif;
+}
+
+body{
+ margin:0;
+ background:#f1f5f9;
+ color:#172033;
+ padding:24px;
+}
+
+.container{
+ max-width:1250px;
+ margin:auto;
+}
+
+header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:15px;
+ flex-wrap:wrap;
+ margin-bottom:22px;
+}
+
+h1{
+ margin:0;
+ font-size:26px;
+}
+
+.sub{
+ color:#64748b;
+ font-size:13px;
+ margin-top:6px;
+}
+
+.panel{
+ background:white;
+ border:1px solid #e2e8f0;
+ border-radius:14px;
+ padding:20px;
+ margin-bottom:18px;
+ box-shadow:0 3px 12px #00000008;
+}
+
+.actions{
+ display:flex;
+ gap:9px;
+ flex-wrap:wrap;
+}
+
+button,a.btn{
+ border:0;
+ border-radius:9px;
+ padding:11px 15px;
+ font-weight:bold;
+ cursor:pointer;
+ text-decoration:none;
+ font-size:13px;
+}
+
+.primary{
+ background:#2563eb;
+ color:white;
+}
+
+.green{
+ background:#15803d;
+ color:white;
+}
+
+.light{
+ background:#e2e8f0;
+ color:#334155;
+}
+
+.red{
+ background:#fee2e2;
+ color:#991b1b;
+}
+
+input,textarea,select{
+ width:100%;
+ padding:11px;
+ border:1px solid #cbd5e1;
+ border-radius:8px;
+ font-size:14px;
+ background:white;
+}
+
+label{
+ font-size:12px;
+ color:#475569;
+ display:block;
+ margin-bottom:6px;
+}
+
+.form-grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:13px;
+}
+
+.full{
+ grid-column:1/-1;
+}
+
+.search-row{
+ display:flex;
+ gap:10px;
+ margin-bottom:14px;
+ flex-wrap:wrap;
+}
+
+.search-row input{
+ max-width:500px;
+}
+
+.table-wrap{
+ overflow-x:auto;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ min-width:950px;
+}
+
+th,td{
+ padding:12px 10px;
+ border:1px solid #e2e8f0;
+ text-align:left;
+ font-size:12px;
+}
+
+th{
+ background:#eff6ff;
+ color:#1e3a8a;
+}
+
+.status{
+ font-size:13px;
+ color:#64748b;
+ margin:8px 0;
+}
+
+.msg{
+ display:none;
+ padding:12px;
+ border-radius:8px;
+ margin-bottom:14px;
+ font-size:13px;
+}
+
+.msg.error{
+ display:block;
+ background:#fee2e2;
+ color:#991b1b;
+}
+
+.msg.ok{
+ display:block;
+ background:#dcfce7;
+ color:#166534;
+}
+
+.small-btn{
+ padding:7px 9px;
+ font-size:12px;
+ margin:2px;
+}
+
+.empty{
+ text-align:center;
+ color:#94a3b8;
+ padding:25px;
+}
+
+@media(max-width:800px){
+ body{padding:12px}
+ .form-grid{grid-template-columns:1fr 1fr}
+}
+
+@media(max-width:550px){
+ .form-grid{grid-template-columns:1fr}
+ .full{grid-column:auto}
+ .panel{padding:14px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+ <div>
+  <h1>🏢 Gestión de proveedores</h1>
+  <div class="sub">
+   Registra, consulta y administra los datos de tus proveedores.
+  </div>
+  <div class="status" id="sessionStatus">
+   Verificando sesión...
+  </div>
+ </div>
+
+ <div class="actions">
+  <a class="btn light" href="dashboard.html">
+   ← Dashboard
+  </a>
+
+  <button class="light" id="refreshBtn">
+   ↻ Actualizar
+  </button>
+ </div>
+</header>
+
+<div id="message" class="msg"></div>
+
+<!-- FORMULARIO DE PROVEEDORES -->
+<section class="panel">
+
+ <h2 id="formTitle" style="margin:0 0 16px">
+  ➕ Registrar proveedor
+ </h2>
+
+ <form id="providerForm">
+
+  <div class="form-grid">
+
+   <div>
+    <label for="nombre">Nombre del proveedor *</label>
+    <input
+     id="nombre"
+     required
+     maxlength="100"
+     placeholder="Nombre o razón social"
+    >
+   </div>
+
+   <div>
+    <label for="numero">Número de teléfono *</label>
+    <input
+     id="numero"
+     required
+     type="tel"
+     maxlength="20"
+     placeholder="Ej. 987654321"
+    >
+   </div>
+
+   <div>
+    <label for="documento">RUC / DNI</label>
+    <input
+     id="documento"
+     maxlength="20"
+     placeholder="RUC o DNI"
+    >
+   </div>
+
+   <div>
+    <label for="correo">Correo electrónico</label>
+    <input
+     id="correo"
+     type="email"
+     maxlength="120"
+     placeholder="proveedor@correo.com"
+    >
+   </div>
+
+   <div>
+    <label for="contacto">Persona de contacto</label>
+    <input
+     id="contacto"
+     maxlength="100"
+     placeholder="Nombre del contacto"
+    >
+   </div>
+
+   <div>
+    <label for="rubro">Rubro / productos que suministra</label>
+    <input
+     id="rubro"
+     maxlength="120"
+     placeholder="Ej. Abarrotes, bebidas, embutidos"
+    >
+   </div>
+
+   <div class="full">
+    <label for="direccion">Dirección</label>
+    <input
+     id="direccion"
+     maxlength="180"
+     placeholder="Dirección del proveedor"
+    >
+   </div>
+
+   <div class="full">
+    <label for="observaciones">Observaciones</label>
+    <textarea
+     id="observaciones"
+     rows="3"
+     maxlength="500"
+     placeholder="Información adicional, horarios, condiciones..."
+    ></textarea>
+   </div>
+
+  </div>
+
+  <div class="actions" style="margin-top:16px">
+
+   <button class="primary" type="submit" id="saveBtn">
+    Guardar proveedor
+   </button>
+
+   <button
+    class="light"
+    type="button"
+    id="cancelBtn"
+    style="display:none"
+   >
+    Cancelar edición
+   </button>
+
+   <button class="light" type="reset" id="resetBtn">
+    Limpiar
+   </button>
+
+  </div>
+
+ </form>
+</section>
+
+<!-- LISTA DE PROVEEDORES -->
+<section class="panel">
+
+ <h2 style="margin:0 0 14px">
+  📋 Lista de proveedores
+ </h2>
+
+ <div class="search-row">
+
+  <input
+   id="search"
+   placeholder="Buscar por nombre, teléfono, RUC, rubro o contacto..."
+  >
+
+  <span class="status" id="count">
+   0 proveedores
+  </span>
+
+ </div>
+
+ <div class="table-wrap">
+
+  <table>
+
+   <thead>
+    <tr>
+     <th>Proveedor</th>
+     <th>Número de teléfono</th>
+     <th>RUC / DNI</th>
+     <th>Contacto</th>
+     <th>Rubro</th>
+     <th>Correo</th>
+     <th>Dirección</th>
+     <th>Acciones</th>
+    </tr>
+   </thead>
+
+   <tbody id="providerRows">
+    <tr>
+     <td colspan="8" class="empty">
+      Cargando proveedores...
+     </td>
+    </tr>
+   </tbody>
+
+  </table>
+
+ </div>
+
+</section>
+
+</div>
+
+<script type="module">
+
+import {
+ initializeApp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+ getFirestore,
+ collection,
+ addDoc,
+ getDocs,
+ doc,
+ updateDoc,
+ deleteDoc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+import {
+ getAuth,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+
+/* FIREBASE */
+
+const firebaseConfig={
+ apiKey:"AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+ authDomain:"bitel-247cf.firebaseapp.com",
+ projectId:"bitel-247cf",
+ storageBucket:"bitel-247cf.firebasestorage.app",
+ messagingSenderId:"773176941580",
+ appId:"1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const auth=getAuth(app);
+
+const $=id=>document.getElementById(id);
+
+let providers=[];
+let editingId=null;
+
+
+/* VERIFICAR SESIÓN */
+
+const currentUser=await new Promise(resolve=>{
+
+ const unsub=onAuthStateChanged(auth,user=>{
+  unsub();
+  resolve(user);
+ });
+
+});
+
+if(!currentUser){
+ location.replace("login.html");
+ throw new Error("Debes iniciar sesión.");
+}
+
+$("sessionStatus").textContent=
+ "Sesión activa: "+(currentUser.email||"Usuario");
+
+
+/* MENSAJES */
+
+function showMessage(text,type="ok"){
+
+ $("message").textContent=text;
+ $("message").className="msg "+type;
+
+}
+
+function clearMessage(){
+
+ $("message").className="msg";
+ $("message").textContent="";
+
+}
+
+
+/* DATOS DEL FORMULARIO */
+
+function getFormData(){
+
+ return {
+
+  nombre:$("nombre").value.trim(),
+
+  numero:$("numero").value.trim(),
+
+  documento:$("documento").value.trim(),
+
+  correo:$("correo").value.trim(),
+
+  contacto:$("contacto").value.trim(),
+
+  rubro:$("rubro").value.trim(),
+
+  direccion:$("direccion").value.trim(),
+
+  observaciones:$("observaciones").value.trim()
+
+ };
+
+}
+
+
+/* LIMPIAR FORMULARIO */
+
+function resetForm(){
+
+ editingId=null;
+
+ $("providerForm").reset();
+
+ $("formTitle").textContent="➕ Registrar proveedor";
+
+ $("saveBtn").textContent="Guardar proveedor";
+
+ $("cancelBtn").style.display="none";
+
+}
+
+
+/* CARGAR PROVEEDORES */
+
+async function loadProviders(){
+
+ $("refreshBtn").disabled=true;
+
+ try{
+
+  const snap=await getDocs(
+   collection(db,"proveedores")
+  );
+
+  providers=snap.docs.map(d=>({
+   id:d.id,
+   ...d.data()
+  }));
+
+  providers.sort((a,b)=>
+   (a.nombre||"").localeCompare(
+    b.nombre||"",
+    "es"
+   )
+  );
+
+  renderProviders();
+
+  $("sessionStatus").textContent=
+   "Sesión activa: "+
+   (currentUser.email||"Usuario")+
+   " · "+
+   providers.length+
+   " proveedores";
+
+ }catch(error){
+
+  console.error(error);
+
+  showMessage(
+   "No se pudieron cargar los proveedores: "+
+   (error.code||error.message)+
+   ". Revisa las reglas de Firestore.",
+   "error"
+  );
+
+  $("providerRows").innerHTML=
+   '<tr><td colspan="8" class="empty">Error al cargar los proveedores.</td></tr>';
+
+ }finally{
+
+  $("refreshBtn").disabled=false;
+
+ }
+
+}
+
+
+/* MOSTRAR PROVEEDORES */
+
+function renderProviders(){
+
+ const term=$("search").value.trim().toLowerCase();
+
+ const filtered=providers.filter(p=>{
+
+  const content=[
+   p.nombre,
+   p.numero,
+   p.documento,
+   p.contacto,
+   p.rubro,
+   p.correo,
+   p.direccion
+  ].join(" ").toLowerCase();
+
+  return content.includes(term);
+
+ });
+
+ $("count").textContent=
+  filtered.length+" proveedores";
+
+ const tbody=$("providerRows");
+
+ tbody.innerHTML="";
+
+ if(!filtered.length){
+
+  tbody.innerHTML=
+   '<tr><td colspan="8" class="empty">No se encontraron proveedores.</td></tr>';
+
+  return;
+
+ }
+
+ filtered.forEach(p=>{
+
+  const tr=document.createElement("tr");
+
+  const values=[
+   p.nombre||"—",
+   p.numero||"—",
+   p.documento||"—",
+   p.contacto||"—",
+   p.rubro||"—",
+   p.correo||"—",
+   p.direccion||"—"
+  ];
+
+  values.forEach(value=>{
+
+   const td=document.createElement("td");
+
+   td.textContent=value;
+
+   tr.appendChild(td);
+
+  });
+
+  const actions=document.createElement("td");
+
+  const edit=document.createElement("button");
+
+  edit.className="small-btn primary";
+
+  edit.textContent="Editar";
+
+  edit.addEventListener("click",()=>{
+   editProvider(p.id);
+  });
+
+  const del=document.createElement("button");
+
+  del.className="small-btn red";
+
+  del.textContent="Eliminar";
+
+  del.addEventListener("click",()=>{
+   removeProvider(p.id);
+  });
+
+  actions.append(edit,del);
+
+  tr.appendChild(actions);
+
+  tbody.appendChild(tr);
+
+ });
+
+}
+
+
+/* GUARDAR O ACTUALIZAR */
+
+$("providerForm").addEventListener(
+ "submit",
+ async event=>{
+
+  event.preventDefault();
+
+  clearMessage();
+
+  const data=getFormData();
+
+  if(!data.nombre||!data.numero){
+
+   showMessage(
+    "Completa el nombre y el número de teléfono del proveedor.",
+    "error"
+   );
+
+   return;
+
+  }
+
+  const save=$("saveBtn");
+
+  save.disabled=true;
+
+  save.textContent=
+   editingId?"Actualizando...":"Guardando...";
+
+  try{
+
+   if(editingId){
+
+    await updateDoc(
+     doc(db,"proveedores",editingId),
+     {
+      ...data,
+      actualizadoEn:serverTimestamp(),
+      actualizadoPor:currentUser.uid
+     }
+    );
+
+    showMessage(
+     "Proveedor actualizado correctamente."
+    );
+
+   }else{
+
+    await addDoc(
+     collection(db,"proveedores"),
+     {
+      ...data,
+      creadoEn:serverTimestamp(),
+      creadoPor:currentUser.uid
+     }
+    );
+
+    showMessage(
+     "Proveedor registrado correctamente."
+    );
+
+   }
+
+   resetForm();
+
+   await loadProviders();
+
+  }catch(error){
+
+   console.error(error);
+
+   showMessage(
+    "No se pudo guardar: "+
+    (error.code||error.message),
+    "error"
+   );
+
+  }finally{
+
+   save.disabled=false;
+
+   save.textContent=
+    editingId?"Actualizar proveedor":"Guardar proveedor";
+
+  }
+
+ });
+
+
+/* EDITAR PROVEEDOR */
+
+function editProvider(id){
+
+ const p=providers.find(x=>x.id===id);
+
+ if(!p)return;
+
+ editingId=id;
+
+ $("nombre").value=p.nombre||"";
+
+ $("numero").value=p.numero||"";
+
+ $("documento").value=p.documento||"";
+
+ $("correo").value=p.correo||"";
+
+ $("contacto").value=p.contacto||"";
+
+ $("rubro").value=p.rubro||"";
+
+ $("direccion").value=p.direccion||"";
+
+ $("observaciones").value=p.observaciones||"";
+
+ $("formTitle").textContent="✏️ Editar proveedor";
+
+ $("saveBtn").textContent="Actualizar proveedor";
+
+ $("cancelBtn").style.display="inline-block";
+
+ window.scrollTo({
+  top:0,
+  behavior:"smooth"
+ });
+
+ clearMessage();
+
+}
+
+
+/* ELIMINAR PROVEEDOR */
+
+async function removeProvider(id){
+
+ const p=providers.find(x=>x.id===id);
+
+ if(!p)return;
+
+ if(!confirm(
+  "¿Seguro que deseas eliminar al proveedor "+
+  (p.nombre||"")+"?"
+ ))return;
+
+ try{
+
+  await deleteDoc(
+   doc(db,"proveedores",id)
+  );
+
+  if(editingId===id){
+   resetForm();
+  }
+
+  showMessage(
+   "Proveedor eliminado correctamente."
+  );
+
+  await loadProviders();
+
+ }catch(error){
+
+  console.error(error);
+
+  showMessage(
+   "No se pudo eliminar: "+
+   (error.code||error.message),
+   "error"
+  );
+
+ }
+
+}
+
+
+/* BOTONES */
+
+$("cancelBtn").addEventListener("click",()=>{
+
+ resetForm();
+
+ clearMessage();
+
+});
+
+$("resetBtn").addEventListener("click",()=>{
+
+ setTimeout(()=>{
+
+  if(editingId!==null){
+   resetForm();
+  }
+
+ },0);
+
+});
+
+$("search").addEventListener(
+ "input",
+ renderProviders
+);
+
+$("refreshBtn").addEventListener(
+ "click",
+ loadProviders
+);
+
+
+/* INICIAR */
+
+loadProviders();
+
+</script>
+
+</body>
+</html>

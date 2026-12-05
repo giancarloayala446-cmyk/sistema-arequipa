@@ -1,0 +1,318 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #101827, #1d3557);
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 38px 32px;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,.3);
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #172b4d;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #2563eb;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .forgot {
+            display: block;
+            text-align: right;
+            color: #2563eb;
+            font-size: 13px;
+            margin: -5px 0 20px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .message {
+            display: none;
+            padding: 11px;
+            border-radius: 7px;
+            font-size: 13px;
+            margin-bottom: 17px;
+            text-align: center;
+        }
+
+        .error {
+            display: block;
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .success {
+            display: block;
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .register {
+            text-align: center;
+            margin-top: 23px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .register a {
+            color: #2563eb;
+            font-weight: bold;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-container">
+
+    <div class="logo">🔐</div>
+
+    <h2>Bienvenido</h2>
+    <p class="subtitle">Ingresa tus datos para acceder al sistema</p>
+
+    <div id="message" class="message"></div>
+
+    <form id="loginForm">
+
+        <label for="correo">Correo electrónico</label>
+        <input
+            type="email"
+            id="correo"
+            placeholder="ejemplo@gmail.com"
+            autocomplete="username"
+            required
+        >
+
+        <label for="password">Contraseña</label>
+        <input
+            type="password"
+            id="password"
+            placeholder="Ingresa tu contraseña"
+            autocomplete="current-password"
+            required
+        >
+
+        <a href="#" class="forgot" id="forgotPassword">
+            ¿Olvidaste tu contraseña?
+        </a>
+
+        <button type="submit" id="loginButton">
+            Iniciar sesión
+        </button>
+
+    </form>
+
+    <div class="register">
+        ¿No tienes una cuenta?
+        <a href="registro.html">Regístrate aquí</a>
+    </div>
+
+</div>
+
+<script type="module">
+
+    import { initializeApp } from
+    "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+    import {
+        getAuth,
+        signInWithEmailAndPassword,
+        onAuthStateChanged,
+        sendPasswordResetEmail
+    } from
+    "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+    // MISMO FIREBASE DEL REGISTRO
+    const firebaseConfig = {
+        apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+        authDomain: "bitel-247cf.firebaseapp.com",
+        projectId: "bitel-247cf",
+        storageBucket: "bitel-247cf.firebasestorage.app",
+        messagingSenderId: "773176941580",
+        appId: "1:773176941580:web:4c219da54d05f14f4b6229"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const loginForm = document.getElementById("loginForm");
+    const correo = document.getElementById("correo");
+    const password = document.getElementById("password");
+    const loginButton = document.getElementById("loginButton");
+    const message = document.getElementById("message");
+
+    function mostrarMensaje(texto, tipo) {
+        message.textContent = texto;
+        message.className = "message " + tipo;
+    }
+
+    function traducirError(error) {
+        switch (error.code) {
+            case "auth/invalid-email":
+                return "El correo electrónico no es válido.";
+
+            case "auth/user-not-found":
+            case "auth/invalid-credential":
+            case "auth/wrong-password":
+                return "Correo o contraseña incorrectos.";
+
+            case "auth/user-disabled":
+                return "Esta cuenta ha sido deshabilitada.";
+
+            case "auth/too-many-requests":
+                return "Demasiados intentos. Intenta más tarde.";
+
+            case "auth/network-request-failed":
+                return "Error de conexión. Revisa tu internet.";
+
+            default:
+                return "No se pudo iniciar sesión: " + error.message;
+        }
+    }
+
+    // Mantener sesión activa
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            window.location.replace("dashboard.html");
+        }
+    });
+
+    // INICIAR SESIÓN
+    loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const email = correo.value.trim();
+        const clave = password.value;
+
+        loginButton.disabled = true;
+        loginButton.textContent = "Verificando...";
+        message.className = "message";
+
+        try {
+            await signInWithEmailAndPassword(auth, email, clave);
+
+            mostrarMensaje("Inicio de sesión correcto. Ingresando...", "success");
+
+            setTimeout(() => {
+                window.location.replace("dashboard.html");
+            }, 700);
+
+        } catch (error) {
+            mostrarMensaje(traducirError(error), "error");
+            loginButton.disabled = false;
+            loginButton.textContent = "Iniciar sesión";
+        }
+    });
+
+    // RECUPERAR CONTRASEÑA
+    document.getElementById("forgotPassword")
+    .addEventListener("click", async (e) => {
+        e.preventDefault();
+
+        const email = correo.value.trim();
+
+        if (!email) {
+            mostrarMensaje(
+                "Primero escribe tu correo electrónico.",
+                "error"
+            );
+            correo.focus();
+            return;
+        }
+
+        try {
+            await sendPasswordResetEmail(auth, email);
+
+            mostrarMensaje(
+                "Te enviamos un enlace para recuperar tu contraseña.",
+                "success"
+            );
+
+        } catch (error) {
+            mostrarMensaje(traducirError(error), "error");
+        }
+    });
+
+</script>
+
+</body>
+</html>

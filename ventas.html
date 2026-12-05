@@ -1,0 +1,582 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registrar ventas | Sistema de ventas</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#1e293b;padding:24px}
+.container{max-width:1250px;margin:auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}
+.header h1{margin:0;font-size:25px}
+.header p{margin:6px 0 0;color:#64748b;font-size:13px}
+.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.btn-primary{background:#2563eb;color:white}
+.btn-secondary{background:#e2e8f0;color:#334155}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 3px 12px #00000008}
+.panel h2{font-size:18px;margin:0 0 16px}
+.scanbox{display:flex;gap:10px;margin-bottom:10px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;outline:none}
+input:focus,select:focus{border-color:#2563eb}
+.scanbox input{flex:1}
+.hint{font-size:12px;color:#64748b;margin:0 0 16px}
+.status{font-size:13px;margin:10px 0;color:#64748b}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{padding:12px 9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#f8fafc;color:#475569}
+.qty{width:75px;padding:8px}
+.remove{background:#fee2e2;color:#b91c1c;border:0;border-radius:6px;padding:7px 10px;cursor:pointer}
+.empty{text-align:center;color:#94a3b8;padding:28px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+.summary{border-top:1px solid #e2e8f0;margin-top:18px;padding-top:16px}
+.total-line{display:flex;justify-content:space-between;margin:9px 0;font-size:14px}
+.total-line.total{font-size:23px;font-weight:bold;color:#0f172a}
+.payment-box{background:#f8fafc;border-radius:10px;padding:15px;margin-top:15px}
+.hidden{display:none!important}
+.message{padding:12px;border-radius:8px;margin:12px 0;font-size:13px;display:none}
+.message.error{display:block;background:#fee2e2;color:#991b1b}
+.message.ok{display:block;background:#dcfce7;color:#166534}
+.receipt{background:white;border:1px dashed #94a3b8;border-radius:10px;padding:20px;margin-top:20px}
+.receipt-head{text-align:center;border-bottom:1px dashed #94a3b8;padding-bottom:12px;margin-bottom:12px}
+.receipt-head h2{margin:0 0 5px}
+.receipt-meta{font-size:12px;line-height:1.7}
+.receipt table{min-width:0}
+.receipt th,.receipt td{font-size:11px;padding:7px 4px}
+.receipt-note{font-size:10px;color:#64748b;text-align:center;margin-top:14px}
+.receipt-actions{display:flex;gap:10px;margin-top:12px}
+.user{font-size:12px;color:#64748b}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(max-width:600px){body{padding:10px}.panel{padding:15px}.header{align-items:flex-start;flex-direction:column}.scanbox{flex-direction:column}.receipt-actions{flex-direction:column}}
+@media print{
+  body{padding:0;background:white}
+  body *{visibility:hidden}
+  #boleta,#boleta *{visibility:visible}
+  #boleta{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm;box-shadow:none}
+  .no-print{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header no-print">
+    <div>
+      <h1>🛒 Registrar venta</h1>
+      <p>Escanea productos, registra el pago y genera tu boleta.</p>
+      <div class="user" id="usuarioSesion">Verificando sesión...</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="dashboard.html"><button class="btn btn-secondary">← Dashboard</button></a>
+      <button class="btn btn-secondary" id="cerrarSesion">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div id="mensaje" class="message"></div>
+
+  <div class="grid no-print">
+    <section class="panel">
+      <h2>📦 Agregar productos</h2>
+      <div class="scanbox">
+        <input id="codigoBarras" autocomplete="off" placeholder="Escanea el código de barras y presiona Enter">
+        <button class="btn btn-primary" id="buscarProducto">Buscar producto</button>
+      </div>
+      <p class="hint">Conecta tu lector USB. Normalmente escribe el código y envía Enter automáticamente.</p>
+      <div class="status" id="estadoEscaner">Esperando código de barras...</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Producto</th><th>Precio</th><th>Cant.</th><th>Importe</th><th></th></tr>
+          </thead>
+          <tbody id="carrito">
+            <tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="summary">
+        <div class="total-line"><span>Productos</span><strong id="cantidadItems">0</strong></div>
+        <div class="total-line total"><span>TOTAL</span><span id="totalVenta">S/ 0.00</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>💳 Datos de pago</h2>
+      <div class="field">
+        <label for="cliente">Cliente (opcional)</label>
+        <input id="cliente" placeholder="Nombre del cliente">
+      </div>
+      <div class="field">
+        <label for="documentoCliente">DNI/RUC (opcional)</label>
+        <input id="documentoCliente" placeholder="Documento del cliente">
+      </div>
+      <div class="field">
+        <label for="metodoPago">Método de pago *</label>
+        <select id="metodoPago">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Yape">Yape</option>
+          <option value="Plin">Plin</option>
+          <option value="Tarjeta">Tarjeta</option>
+        </select>
+      </div>
+
+      <div id="referenciaBox" class="field hidden">
+        <label for="referenciaPago">Código de referencia / operación *</label>
+        <input id="referenciaPago" placeholder="Ingresa el código de operación">
+        <p class="hint">Registra el código que aparece en la constancia del pago.</p>
+      </div>
+
+      <div id="efectivoBox" class="payment-box">
+        <div class="field" style="margin:0">
+          <label for="montoRecibido">Monto recibido (S/)</label>
+          <input id="montoRecibido" type="number" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div class="total-line" style="margin-top:12px">
+          <span>Vuelto</span><strong id="vuelto">S/ 0.00</strong>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label for="observacion">Observación (opcional)</label>
+        <input id="observacion" placeholder="Detalle adicional">
+      </div>
+
+      <button class="btn btn-primary" id="confirmarVenta" style="width:100%;margin-top:8px">
+        Confirmar venta y generar boleta
+      </button>
+      <p class="hint" style="margin-top:12px">Al confirmar, se guardará la venta, se asignará un número único y se descontará el stock de los productos.</p>
+    </section>
+  </div>
+
+  <section id="boleta" class="receipt hidden">
+    <div class="receipt-head">
+      <h2>BOLETA DE VENTA</h2>
+      <strong id="numeroBoleta"></strong>
+      <div class="receipt-meta">COMPROBANTE INTERNO DE VENTA</div>
+    </div>
+    <div class="receipt-meta" id="datosBoleta"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Producto</th><th>Cant.</th><th>P.Unit.</th><th>Importe</th></tr></thead>
+        <tbody id="detalleBoleta"></tbody>
+      </table>
+    </div>
+    <div class="summary">
+      <div class="total-line total"><span>TOTAL</span><span id="totalBoleta">S/ 0.00</span></div>
+      <div class="receipt-meta" id="pagoBoleta"></div>
+    </div>
+    <p class="receipt-note">Gracias por su compra.<br>Documento interno, no válido como comprobante electrónico autorizado por SUNAT.</p>
+    <div class="receipt-actions no-print">
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir boleta</button>
+      <button class="btn btn-secondary" id="nuevaVenta">Registrar otra venta</button>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  getFirestore, doc, getDoc, collection, runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  getAuth, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+  authDomain: "bitel-247cf.firebaseapp.com",
+  projectId: "bitel-247cf",
+  storageBucket: "bitel-247cf.firebasestorage.app",
+  messagingSenderId: "773176941580",
+  appId: "1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const user = await new Promise(resolve => {
+  const unsubscribe = onAuthStateChanged(auth, currentUser => {
+    unsubscribe();
+    resolve(currentUser);
+  });
+});
+
+if (!user) {
+  window.location.replace("login.html");
+  throw new Error("Debes iniciar sesión.");
+}
+
+document.getElementById("usuarioSesion").textContent =
+  "Sesión: " + (user.email || "Usuario");
+
+const $ = id => document.getElementById(id);
+const carrito = new Map();
+let procesando = false;
+
+function mostrarMensaje(texto, tipo = "error") {
+  $("mensaje").textContent = texto;
+  $("mensaje").className = "message " + tipo;
+}
+
+function ocultarMensaje() {
+  $("mensaje").className = "message";
+  $("mensaje").textContent = "";
+}
+
+function dinero(valor) {
+  return "S/ " + Number(valor || 0).toFixed(2);
+}
+
+function totalActual() {
+  return [...carrito.values()].reduce((s, p) => s + p.precio * p.cantidad, 0);
+}
+
+function actualizarCarrito() {
+  const tbody = $("carrito");
+  tbody.innerHTML = "";
+
+  if (carrito.size === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>';
+  } else {
+    for (const [id, p] of carrito) {
+      const tr = document.createElement("tr");
+
+      const nombre = document.createElement("td");
+      nombre.textContent = p.nombre + (p.codigo ? " (" + p.codigo + ")" : "");
+
+      const precio = document.createElement("td");
+      precio.textContent = dinero(p.precio);
+
+      const tdCantidad = document.createElement("td");
+      const inputCantidad = document.createElement("input");
+      inputCantidad.className = "qty";
+      inputCantidad.type = "number";
+      inputCantidad.min = "1";
+      inputCantidad.step = "1";
+      inputCantidad.value = p.cantidad;
+      inputCantidad.addEventListener("change", () => {
+        const n = Number(inputCantidad.value);
+        if (!Number.isInteger(n) || n < 1) {
+          inputCantidad.value = p.cantidad;
+          return;
+        }
+        p.cantidad = n;
+        actualizarCarrito();
+      });
+      tdCantidad.appendChild(inputCantidad);
+
+      const importe = document.createElement("td");
+      importe.textContent = dinero(p.precio * p.cantidad);
+
+      const tdEliminar = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.className = "remove";
+      btn.textContent = "Quitar";
+      btn.addEventListener("click", () => {
+        carrito.delete(id);
+        actualizarCarrito();
+      });
+      tdEliminar.appendChild(btn);
+
+      tr.append(nombre, precio, tdCantidad, importe, tdEliminar);
+      tbody.appendChild(tr);
+    }
+  }
+
+  const unidades = [...carrito.values()].reduce((s, p) => s + p.cantidad, 0);
+  $("cantidadItems").textContent = unidades;
+  $("totalVenta").textContent = dinero(totalActual());
+  calcularVuelto();
+}
+
+async function buscarYAgregar() {
+  ocultarMensaje();
+  const code = $("codigoBarras").value.trim();
+  if (!code) {
+    mostrarMensaje("Escanea o escribe un código de barras.");
+    return;
+  }
+
+  $("estadoEscaner").textContent = "Buscando producto...";
+  try {
+    const ref = doc(db, "productos", code);
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()) {
+      $("estadoEscaner").textContent = "Producto no encontrado.";
+      mostrarMensaje("No existe un producto con el código " + code + ".");
+      $("codigoBarras").select();
+      return;
+    }
+
+    const p = snap.data();
+    if (!p.nombre || !Number.isFinite(Number(p.venta))) {
+      throw new Error("El producto no tiene nombre o precio de venta válido.");
+    }
+
+    const key = snap.id;
+    const existente = carrito.get(key);
+
+    if (existente) {
+      existente.cantidad += 1;
+    } else {
+      carrito.set(key, {
+        id: snap.id,
+        codigo: p.codigo || code,
+        nombre: p.nombre,
+        precio: Number(p.venta),
+        cantidad: 1
+      });
+    }
+
+    $("estadoEscaner").textContent = "Agregado: " + p.nombre;
+    $("codigoBarras").value = "";
+    $("codigoBarras").focus();
+    actualizarCarrito();
+
+  } catch (error) {
+    console.error(error);
+    $("estadoEscaner").textContent = "Error al buscar producto.";
+    mostrarMensaje("No se pudo buscar el producto: " + error.message);
+  }
+}
+
+$("buscarProducto").addEventListener("click", buscarYAgregar);
+$("codigoBarras").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    buscarYAgregar();
+  }
+});
+
+function actualizarMetodoPago() {
+  const metodo = $("metodoPago").value;
+  const requiereReferencia = ["Yape", "Plin", "Tarjeta"].includes(metodo);
+  $("referenciaBox").classList.toggle("hidden", !requiereReferencia);
+  $("efectivoBox").classList.toggle("hidden", metodo !== "Efectivo");
+  $("referenciaPago").required = requiereReferencia;
+  $("montoRecibido").required = metodo === "Efectivo";
+  calcularVuelto();
+}
+$("metodoPago").addEventListener("change", actualizarMetodoPago);
+
+function calcularVuelto() {
+  const metodo = $("metodoPago").value;
+  const total = totalActual();
+  const recibido = Number($("montoRecibido").value || 0);
+  const vuelto = metodo === "Efectivo" ? Math.max(0, recibido - total) : 0;
+  $("vuelto").textContent = dinero(vuelto);
+}
+$("montoRecibido").addEventListener("input", calcularVuelto);
+actualizarMetodoPago();
+
+function fechaLocal() {
+  return new Date().toLocaleString("es-PE", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+}
+
+function escaparHTML(texto) {
+  return String(texto ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function mostrarBoleta(venta) {
+  $("numeroBoleta").textContent = venta.numeroBoleta;
+  $("datosBoleta").innerHTML =
+    "Fecha: " + escaparHTML(venta.fechaTexto) + "<br>" +
+    "Cliente: " + escaparHTML(venta.cliente || "Cliente general") + "<br>" +
+    (venta.documentoCliente ? "DNI/RUC: " + escaparHTML(venta.documentoCliente) + "<br>" : "") +
+    "Atendido por: " + escaparHTML(venta.usuarioCorreo || "");
+
+  $("detalleBoleta").innerHTML = "";
+  venta.items.forEach(item => {
+    const tr = document.createElement("tr");
+    [item.nombre, item.cantidad, dinero(item.precio), dinero(item.importe)].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    $("detalleBoleta").appendChild(tr);
+  });
+
+  $("totalBoleta").textContent = dinero(venta.total);
+  $("pagoBoleta").innerHTML =
+    "Método de pago: " + escaparHTML(venta.metodoPago) + "<br>" +
+    (venta.referenciaPago ? "Referencia: " + escaparHTML(venta.referenciaPago) + "<br>" : "") +
+    (venta.metodoPago === "Efectivo"
+      ? "Recibido: " + dinero(venta.montoRecibido) + "<br>Vuelto: " + dinero(venta.vuelto)
+      : "") +
+    (venta.observacion ? "<br>Observación: " + escaparHTML(venta.observacion) : "");
+
+  $("boleta").classList.remove("hidden");
+  $("boleta").scrollIntoView({behavior:"smooth"});
+}
+
+async function confirmarVenta() {
+  ocultarMensaje();
+
+  if (procesando) return;
+  if (carrito.size === 0) {
+    mostrarMensaje("Agrega al menos un producto antes de confirmar.");
+    return;
+  }
+
+  const metodoPago = $("metodoPago").value;
+  const total = Number(totalActual().toFixed(2));
+  const referenciaPago = $("referenciaPago").value.trim();
+  const montoRecibido = Number($("montoRecibido").value || 0);
+
+  if (["Yape", "Plin", "Tarjeta"].includes(metodoPago) && !referenciaPago) {
+    mostrarMensaje("Ingresa el código de referencia de " + metodoPago + ".");
+    $("referenciaPago").focus();
+    return;
+  }
+
+  if (metodoPago === "Efectivo" && (!Number.isFinite(montoRecibido) || montoRecibido < total)) {
+    mostrarMensaje("El monto recibido debe ser igual o mayor al total.");
+    $("montoRecibido").focus();
+    return;
+  }
+
+  const items = [...carrito.values()].map(p => ({
+    productoId: p.id,
+    codigo: p.codigo || "",
+    nombre: p.nombre,
+    precio: Number(p.precio),
+    cantidad: Number(p.cantidad),
+    importe: Number((p.precio * p.cantidad).toFixed(2))
+  }));
+
+  const ventaRef = doc(collection(db, "ventas"));
+  const contadorRef = doc(db, "contadores", "boletas");
+  const refsProductos = items.map(item => doc(db, "productos", item.productoId));
+
+  procesando = true;
+  $("confirmarVenta").disabled = true;
+  $("confirmarVenta").textContent = "Procesando venta...";
+
+  try {
+    const fechaTexto = fechaLocal();
+    const vuelto = metodoPago === "Efectivo"
+      ? Number((montoRecibido - total).toFixed(2))
+      : 0;
+
+    const ventaGuardada = await runTransaction(db, async transaction => {
+      const contadorSnap = await transaction.get(contadorRef);
+      const productosSnap = [];
+
+      for (const ref of refsProductos) {
+        productosSnap.push(await transaction.get(ref));
+      }
+
+      const numeroActual = contadorSnap.exists()
+        ? Number(contadorSnap.data().ultimoNumero || 0)
+        : 0;
+      const siguiente = numeroActual + 1;
+      const numeroBoleta = "B001-" + String(siguiente).padStart(8, "0");
+
+      productosSnap.forEach((snap, index) => {
+        const item = items[index];
+
+        if (!snap.exists()) {
+          throw new Error("El producto " + item.nombre + " ya no existe en inventario.");
+        }
+
+        const stock = Number(snap.data().cantidad || 0);
+        if (stock < item.cantidad) {
+          throw new Error(
+            "Stock insuficiente para " + item.nombre +
+            ". Disponible: " + stock + ", solicitado: " + item.cantidad
+          );
+        }
+      });
+
+      transaction.set(contadorRef, {
+        ultimoNumero: siguiente,
+        actualizadoEn: serverTimestamp()
+      }, { merge: true });
+
+      productosSnap.forEach((snap, index) => {
+        const stockActual = Number(snap.data().cantidad || 0);
+        transaction.update(refsProductos[index], {
+          cantidad: stockActual - items[index].cantidad,
+          actualizadoEn: serverTimestamp()
+        });
+      });
+
+      const venta = {
+        numeroBoleta,
+        tipoComprobante: "BOLETA_INTERNA",
+        items,
+        subtotal: total,
+        total,
+        metodoPago,
+        referenciaPago: referenciaPago || "",
+        montoRecibido: metodoPago === "Efectivo" ? montoRecibido : total,
+        vuelto,
+        cliente: $("cliente").value.trim(),
+        documentoCliente: $("documentoCliente").value.trim(),
+        observacion: $("observacion").value.trim(),
+        usuarioUid: user.uid,
+        usuarioCorreo: user.email || "",
+        fechaTexto,
+        creadoEn: serverTimestamp()
+      };
+
+      transaction.set(ventaRef, venta);
+      return venta;
+    });
+
+    mostrarBoleta(ventaGuardada);
+    carrito.clear();
+    actualizarCarrito();
+    $("cliente").value = "";
+    $("documentoCliente").value = "";
+    $("referenciaPago").value = "";
+    $("montoRecibido").value = "";
+    $("observacion").value = "";
+    $("estadoEscaner").textContent = "Venta registrada correctamente.";
+
+  } catch (error) {
+    console.error("Error al registrar venta:", error);
+    mostrarMensaje("No se pudo registrar la venta: " + error.message);
+  } finally {
+    procesando = false;
+    $("confirmarVenta").disabled = false;
+    $("confirmarVenta").textContent = "Confirmar venta y generar boleta";
+  }
+}
+
+$("confirmarVenta").addEventListener("click", confirmarVenta);
+
+$("nuevaVenta").addEventListener("click", () => {
+  $("boleta").classList.add("hidden");
+  $("codigoBarras").focus();
+  $("metodoPago").value = "Efectivo";
+  actualizarMetodoPago();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+$("cerrarSesion").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    window.location.replace("login.html");
+  } catch (error) {
+    mostrarMensaje("No se pudo cerrar sesión: " + error.message);
+  }
+});
+
+$("codigoBarras").focus();
+</script>
+</body>
+</html>

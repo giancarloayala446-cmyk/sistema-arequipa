@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historial de ventas</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;padding:24px;background:#f1f5f9;color:#1e293b}
+.container{max-width:1250px;margin:auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}
+h1{font-size:25px;margin:0}
+.subtitle{color:#64748b;font-size:13px;margin:6px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e2e8f0;color:#334155}
+.panel{background:white;border:1px solid #e2e8f0;border-radius:14px;padding:20px;box-shadow:0 3px 12px #00000008;margin-bottom:18px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat{background:white;padding:18px;border:1px solid #e2e8f0;border-radius:12px}
+.stat span{font-size:13px;color:#64748b}
+.stat strong{display:block;font-size:23px;margin-top:8px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:13px}
+th{background:#f8fafc;color:#475569}
+.view{background:#dbeafe;color:#1d4ed8;padding:8px 11px}
+.empty{text-align:center;color:#94a3b8;padding:25px}
+.status{font-size:13px;color:#64748b;margin:10px 0}
+.message{display:none;padding:12px;border-radius:8px;margin-bottom:15px;font-size:13px}
+.message.error{display:block;background:#fee2e2;color:#991b1b}
+.message.ok{display:block;background:#dcfce7;color:#166534}
+.modal{position:fixed;inset:0;background:#0f172acc;display:flex;align-items:center;justify-content:center;padding:15px;z-index:20;overflow:auto}
+.modal.hidden{display:none}
+.modal-card{background:white;width:100%;max-width:600px;border-radius:14px;padding:22px;max-height:95vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.close{background:#e2e8f0;color:#334155}
+.receipt{border:1px dashed #94a3b8;padding:18px;margin-top:15px}
+.receipt-head{text-align:center;border-bottom:1px dashed #94a3b8;padding-bottom:12px}
+.receipt-head h2{margin:0 0 5px}
+.receipt-meta{font-size:12px;line-height:1.7;margin:12px 0}
+.receipt table{min-width:0}
+.receipt th,.receipt td{font-size:11px;padding:7px 4px}
+.total{font-size:21px;font-weight:bold}
+.modal-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}
+@media(max-width:800px){.filters{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}}
+@media(max-width:550px){body{padding:10px}.header{align-items:flex-start;flex-direction:column}.filters{grid-template-columns:1fr}.panel{padding:14px}}
+@media print{
+ body *{visibility:hidden}
+ #boletaImpresion,#boletaImpresion *{visibility:visible}
+ #boletaImpresion{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm}
+ .no-print{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <div>
+      <h1>📋 Historial de ventas</h1>
+      <p class="subtitle">Consulta tus ventas, busca boletas y revisa los métodos de pago.</p>
+      <div class="status" id="estadoSesion">Verificando sesión...</div>
+    </div>
+    <div class="actions">
+      <a href="dashboard.html"><button class="secondary">← Dashboard</button></a>
+      <button class="secondary" id="recargar">↻ Actualizar</button>
+    </div>
+  </header>
+
+  <div id="mensaje" class="message"></div>
+
+  <section class="stats">
+    <div class="stat"><span>Ventas encontradas</span><strong id="totalVentas">0</strong></div>
+    <div class="stat"><span>Importe total</span><strong id="importeTotal">S/ 0.00</strong></div>
+    <div class="stat"><span>Promedio por venta</span><strong id="promedioVenta">S/ 0.00</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="filters">
+      <input id="buscar" placeholder="Buscar por boleta, cliente o referencia...">
+      <select id="filtroMetodo">
+        <option value="">Todos los métodos</option>
+        <option value="Efectivo">Efectivo</option>
+        <option value="Yape">Yape</option>
+        <option value="Plin">Plin</option>
+        <option value="Tarjeta">Tarjeta</option>
+      </select>
+      <input type="date" id="desde" aria-label="Desde">
+      <input type="date" id="hasta" aria-label="Hasta">
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="secondary" id="limpiarFiltros">Limpiar filtros</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="status" id="estadoCarga">Cargando ventas...</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Boleta</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Productos</th>
+            <th>Método de pago</th>
+            <th>Total</th>
+            <th>Atendió</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody id="listaVentas">
+          <tr><td colspan="8" class="empty">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head no-print">
+      <h2 style="margin:0;font-size:18px">Detalle de venta</h2>
+      <button class="close" id="cerrarModal">Cerrar ✕</button>
+    </div>
+    <div id="boletaImpresion" class="receipt">
+      <div class="receipt-head">
+        <h2>BOLETA DE VENTA</h2>
+        <strong id="modalNumero"></strong>
+        <div class="receipt-meta">COMPROBANTE INTERNO DE VENTA</div>
+      </div>
+      <div class="receipt-meta" id="modalDatos"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Producto</th><th>Cant.</th><th>P.Unit.</th><th>Importe</th></tr></thead>
+          <tbody id="modalItems"></tbody>
+        </table>
+      </div>
+      <div class="receipt-meta">
+        <div class="total">TOTAL: <span id="modalTotal"></span></div>
+        <div id="modalPago"></div>
+      </div>
+      <p style="font-size:10px;color:#64748b;text-align:center">Documento interno, no válido como comprobante electrónico autorizado por SUNAT.</p>
+    </div>
+    <div class="modal-actions no-print">
+      <button class="primary" id="imprimir">🖨️ Imprimir boleta</button>
+      <button class="secondary" id="cerrarModal2">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+  authDomain: "bitel-247cf.firebaseapp.com",
+  projectId: "bitel-247cf",
+  storageBucket: "bitel-247cf.firebasestorage.app",
+  messagingSenderId: "773176941580",
+  appId: "1:773176941580:web:4c219da54d05f14f4b6229"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+const user = await new Promise(resolve => {
+  const unsubscribe = onAuthStateChanged(auth, current => {
+    unsubscribe();
+    resolve(current);
+  });
+});
+
+if (!user) {
+  window.location.replace("login.html");
+  throw new Error("Debes iniciar sesión.");
+}
+
+$("estadoSesion").textContent = "Sesión activa: " + (user.email || "Usuario");
+
+let ventas = [];
+let ventasFiltradas = [];
+
+function dinero(n) {
+  return "S/ " + Number(n || 0).toFixed(2);
+}
+
+function fechaDeVenta(v) {
+  if (v.creadoEn && typeof v.creadoEn.toDate === "function") {
+    return v.creadoEn.toDate();
+  }
+  if (v.fechaTexto) {
+    const d = new Date(v.fechaTexto);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return null;
+}
+
+function mostrarError(texto) {
+  $("mensaje").textContent = texto;
+  $("mensaje").className = "message error";
+}
+
+async function cargarVentas() {
+  $("estadoCarga").textContent = "Cargando ventas...";
+  $("listaVentas").innerHTML = '<tr><td colspan="8" class="empty">Cargando...</td></tr>';
+
+  try {
+    const snapshot = await getDocs(collection(db, "ventas"));
+    ventas = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+    ventas.sort((a, b) => {
+      const da = fechaDeVenta(a)?.getTime() || 0;
+      const dbb = fechaDeVenta(b)?.getTime() || 0;
+      return dbb - da;
+    });
+
+    aplicarFiltros();
+    $("estadoCarga").textContent = "Se cargaron " + ventas.length + " ventas.";
+    $("mensaje").className = "message";
+
+  } catch (error) {
+    console.error(error);
+    $("estadoCarga").textContent = "No se pudieron cargar las ventas.";
+    mostrarError("Error al consultar Firestore: " + (error.code || error.message) +
+      ". Revisa las reglas de lectura de la colección ventas.");
+  }
+}
+
+function aplicarFiltros() {
+  const texto = $("buscar").value.trim().toLowerCase();
+  const metodo = $("filtroMetodo").value;
+  const desde = $("desde").value;
+  const hasta = $("hasta").value;
+
+  ventasFiltradas = ventas.filter(v => {
+    const searchable = [
+      v.numeroBoleta, v.cliente, v.documentoCliente,
+      v.referenciaPago, v.usuarioCorreo
+    ].join(" ").toLowerCase();
+
+    if (texto && !searchable.includes(texto)) return false;
+    if (metodo && v.metodoPago !== metodo) return false;
+
+    const fecha = fechaDeVenta(v);
+    if (desde && (!fecha || fecha < new Date(desde + "T00:00:00"))) return false;
+    if (hasta && (!fecha || fecha > new Date(hasta + "T23:59:59"))) return false;
+
+    return true;
+  });
+
+  dibujarTabla();
+  actualizarResumen();
+}
+
+function actualizarResumen() {
+  const suma = ventasFiltradas.reduce((acc, v) => acc + Number(v.total || 0), 0);
+  $("totalVentas").textContent = ventasFiltradas.length;
+  $("importeTotal").textContent = dinero(suma);
+  $("promedioVenta").textContent = dinero(
+    ventasFiltradas.length ? suma / ventasFiltradas.length : 0
+  );
+}
+
+function dibujarTabla() {
+  const tbody = $("listaVentas");
+  tbody.innerHTML = "";
+
+  if (!ventasFiltradas.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No hay ventas que coincidan con los filtros.</td></tr>';
+    return;
+  }
+
+  ventasFiltradas.forEach(v => {
+    const tr = document.createElement("tr");
+    const productos = Array.isArray(v.items)
+      ? v.items.reduce((s, item) => s + Number(item.cantidad || 0), 0)
+      : 0;
+
+    const values = [
+      v.numeroBoleta || "Sin número",
+      v.fechaTexto || (fechaDeVenta(v)?.toLocaleString("es-PE") || "Sin fecha"),
+      v.cliente || "Cliente general",
+      productos,
+      v.metodoPago || "No especificado",
+      dinero(v.total),
+      v.usuarioCorreo || "—"
+    ];
+
+    values.forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    const td = document.createElement("td");
+    const button = document.createElement("button");
+    button.className = "view";
+    button.textContent = "Ver boleta";
+    button.addEventListener("click", () => abrirDetalle(v));
+    td.appendChild(button);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+}
+
+function abrirDetalle(v) {
+  $("modalNumero").textContent = v.numeroBoleta || "Sin número";
+  $("modalDatos").textContent =
+    "Fecha: " + (v.fechaTexto || "No registrada") +
+    " | Cliente: " + (v.cliente || "Cliente general") +
+    (v.documentoCliente ? " | DNI/RUC: " + v.documentoCliente : "") +
+    " | Atendió: " + (v.usuarioCorreo || "—");
+
+  const tbody = $("modalItems");
+  tbody.innerHTML = "";
+
+  (Array.isArray(v.items) ? v.items : []).forEach(item => {
+    const tr = document.createElement("tr");
+    [
+      item.nombre || "Producto",
+      item.cantidad || 0,
+      dinero(item.precio),
+      dinero(item.importe ?? (Number(item.precio || 0) * Number(item.cantidad || 0)))
+    ].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  $("modalTotal").textContent = dinero(v.total);
+
+  let pago = "Método de pago: " + (v.metodoPago || "No especificado");
+  if (v.referenciaPago) pago += " | Referencia: " + v.referenciaPago;
+
+  if (v.metodoPago === "Efectivo") {
+    pago += " | Recibido: " + dinero(v.montoRecibido);
+    pago += " | Vuelto: " + dinero(v.vuelto);
+  }
+
+  if (v.observacion) pago += " | Observación: " + v.observacion;
+
+  $("modalPago").textContent = pago;
+  $("modal").classList.remove("hidden");
+}
+
+function cerrarModal() {
+  $("modal").classList.add("hidden");
+}
+
+$("buscar").addEventListener("input", aplicarFiltros);
+$("filtroMetodo").addEventListener("change", aplicarFiltros);
+$("desde").addEventListener("change", aplicarFiltros);
+$("hasta").addEventListener("change", aplicarFiltros);
+
+$("limpiarFiltros").addEventListener("click", () => {
+  $("buscar").value = "";
+  $("filtroMetodo").value = "";
+  $("desde").value = "";
+  $("hasta").value = "";
+  aplicarFiltros();
+});
+
+$("recargar").addEventListener("click", cargarVentas);
+$("cerrarModal").addEventListener("click", cerrarModal);
+$("cerrarModal2").addEventListener("click", cerrarModal);
+$("imprimir").addEventListener("click", () => window.print());
+
+$("modal").addEventListener("click", e => {
+  if (e.target === $("modal")) cerrarModal();
+});
+
+cargarVentas();
+</script>
+</body>
+</html>
