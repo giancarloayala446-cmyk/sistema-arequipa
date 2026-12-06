@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Registrar ventas | Sistema de ventas</title>
+
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#f1f5f9;color:#1e293b;padding:24px}
@@ -29,7 +30,7 @@ input:focus,select:focus{border-color:#2563eb}
 table{width:100%;border-collapse:collapse;min-width:600px}
 th,td{padding:12px 9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
 th{background:#f8fafc;color:#475569}
-.qty{width:75px;padding:8px}
+.qty{width:100px;padding:8px}
 .remove{background:#fee2e2;color:#b91c1c;border:0;border-radius:6px;padding:7px 10px;cursor:pointer}
 .empty{text-align:center;color:#94a3b8;padding:28px}
 .field{margin-bottom:15px}
@@ -51,532 +52,959 @@ th{background:#f8fafc;color:#475569}
 .receipt-note{font-size:10px;color:#64748b;text-align:center;margin-top:14px}
 .receipt-actions{display:flex;gap:10px;margin-top:12px}
 .user{font-size:12px;color:#64748b}
+.tipo-peso{font-size:11px;color:#1d4ed8;font-weight:bold}
+.resultados{background:white;border:1px solid #cbd5e1;border-radius:9px;margin:8px 0 15px;overflow:hidden}
+.resultado{width:100%;border:0;border-bottom:1px solid #e2e8f0;background:white;padding:13px;text-align:left;border-radius:0;cursor:pointer}
+.resultado:hover{background:#eff6ff}
+.resultado strong{display:block;color:#1e293b;margin-bottom:4px}
+.resultado small{color:#64748b;display:block}
 @media(max-width:900px){.grid{grid-template-columns:1fr}}
-@media(max-width:600px){body{padding:10px}.panel{padding:15px}.header{align-items:flex-start;flex-direction:column}.scanbox{flex-direction:column}.receipt-actions{flex-direction:column}}
+@media(max-width:600px){
+body{padding:10px}
+.panel{padding:15px}
+.header{align-items:flex-start;flex-direction:column}
+.scanbox{flex-direction:column}
+.receipt-actions{flex-direction:column}
+}
 @media print{
-  body{padding:0;background:white}
-  body *{visibility:hidden}
-  #boleta,#boleta *{visibility:visible}
-  #boleta{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm;box-shadow:none}
-  .no-print{display:none!important}
+body{padding:0;background:white}
+body *{visibility:hidden}
+#boleta,#boleta *{visibility:visible}
+#boleta{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm;box-shadow:none}
+.no-print{display:none!important}
 }
 </style>
 </head>
+
 <body>
-
 <div class="container">
-  <header class="header no-print">
+
+<header class="header no-print">
     <div>
-      <h1>🛒 Registrar venta</h1>
-      <p>Escanea productos, registra el pago y genera tu boleta.</p>
-      <div class="user" id="usuarioSesion">Verificando sesión...</div>
+        <h1>🛒 Registrar venta</h1>
+        <p>Busca productos por nombre o código de barras.</p>
+        <div class="user" id="usuarioSesion">Verificando sesión...</div>
     </div>
+
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a href="dashboard.html"><button class="btn btn-secondary">← Dashboard</button></a>
-      <button class="btn btn-secondary" id="cerrarSesion">Cerrar sesión</button>
+        <a href="dashboard.html">
+            <button class="btn btn-secondary">← Dashboard</button>
+        </a>
+        <button class="btn btn-secondary" id="cerrarSesion">Cerrar sesión</button>
     </div>
-  </header>
+</header>
 
-  <div id="mensaje" class="message"></div>
+<div id="mensaje" class="message"></div>
 
-  <div class="grid no-print">
-    <section class="panel">
-      <h2>📦 Agregar productos</h2>
-      <div class="scanbox">
-        <input id="codigoBarras" autocomplete="off" placeholder="Escanea el código de barras y presiona Enter">
-        <button class="btn btn-primary" id="buscarProducto">Buscar producto</button>
-      </div>
-      <p class="hint">Conecta tu lector USB. Normalmente escribe el código y envía Enter automáticamente.</p>
-      <div class="status" id="estadoEscaner">Esperando código de barras...</div>
+<div class="grid no-print">
 
-      <div class="table-wrap">
+<section class="panel">
+    <h2>📦 Agregar productos</h2>
+
+    <div class="scanbox">
+        <input id="codigoBarras" autocomplete="off"
+        placeholder="Escanea código o escribe nombre del producto">
+
+        <button class="btn btn-primary" id="buscarProducto">Buscar</button>
+    </div>
+
+    <p class="hint">
+        Puedes escanear el código de barras o escribir el nombre del producto.
+    </p>
+
+    <div id="resultados" class="resultados hidden"></div>
+
+    <div class="status" id="estadoEscaner">Esperando producto...</div>
+
+    <div class="table-wrap">
         <table>
-          <thead>
-            <tr><th>Producto</th><th>Precio</th><th>Cant.</th><th>Importe</th><th></th></tr>
-          </thead>
-          <tbody id="carrito">
-            <tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>
-          </tbody>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Cantidad / Peso</th>
+                    <th>Importe</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="carrito">
+                <tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>
+            </tbody>
         </table>
-      </div>
+    </div>
 
-      <div class="summary">
-        <div class="total-line"><span>Productos</span><strong id="cantidadItems">0</strong></div>
-        <div class="total-line total"><span>TOTAL</span><span id="totalVenta">S/ 0.00</span></div>
-      </div>
-    </section>
+    <div class="summary">
+        <div class="total-line">
+            <span>Productos</span>
+            <strong id="cantidadItems">0</strong>
+        </div>
+        <div class="total-line total">
+            <span>TOTAL</span>
+            <span id="totalVenta">S/ 0.00</span>
+        </div>
+    </div>
+</section>
 
-    <section class="panel">
-      <h2>💳 Datos de pago</h2>
-      <div class="field">
+<section class="panel">
+    <h2>💳 Datos de pago</h2>
+
+    <div class="field">
         <label for="cliente">Cliente (opcional)</label>
         <input id="cliente" placeholder="Nombre del cliente">
-      </div>
-      <div class="field">
+    </div>
+
+    <div class="field">
         <label for="documentoCliente">DNI/RUC (opcional)</label>
         <input id="documentoCliente" placeholder="Documento del cliente">
-      </div>
-      <div class="field">
+    </div>
+
+    <div class="field">
         <label for="metodoPago">Método de pago *</label>
         <select id="metodoPago">
-          <option value="Efectivo">Efectivo</option>
-          <option value="Yape">Yape</option>
-          <option value="Plin">Plin</option>
-          <option value="Tarjeta">Tarjeta</option>
+            <option value="Efectivo">Efectivo</option>
+            <option value="Yape">Yape</option>
+            <option value="Plin">Plin</option>
+            <option value="Tarjeta">Tarjeta</option>
         </select>
-      </div>
+    </div>
 
-      <div id="referenciaBox" class="field hidden">
+    <div id="referenciaBox" class="field hidden">
         <label for="referenciaPago">Código de referencia / operación *</label>
-        <input id="referenciaPago" placeholder="Ingresa el código de operación">
+        <input id="referenciaPago" placeholder="Código de operación">
         <p class="hint">Registra el código que aparece en la constancia del pago.</p>
-      </div>
+    </div>
 
-      <div id="efectivoBox" class="payment-box">
+    <div id="efectivoBox" class="payment-box">
         <div class="field" style="margin:0">
-          <label for="montoRecibido">Monto recibido (S/)</label>
-          <input id="montoRecibido" type="number" min="0" step="0.01" placeholder="0.00">
+            <label for="montoRecibido">Monto recibido (S/)</label>
+            <input id="montoRecibido" type="number" min="0" step="0.01" placeholder="0.00">
         </div>
         <div class="total-line" style="margin-top:12px">
-          <span>Vuelto</span><strong id="vuelto">S/ 0.00</strong>
+            <span>Vuelto</span>
+            <strong id="vuelto">S/ 0.00</strong>
         </div>
-      </div>
+    </div>
 
-      <div class="field" style="margin-top:16px">
+    <div class="field" style="margin-top:16px">
         <label for="observacion">Observación (opcional)</label>
         <input id="observacion" placeholder="Detalle adicional">
-      </div>
+    </div>
 
-      <button class="btn btn-primary" id="confirmarVenta" style="width:100%;margin-top:8px">
+    <button class="btn btn-primary" id="confirmarVenta" style="width:100%;margin-top:8px">
         Confirmar venta y generar boleta
-      </button>
-      <p class="hint" style="margin-top:12px">Al confirmar, se guardará la venta, se asignará un número único y se descontará el stock de los productos.</p>
-    </section>
-  </div>
+    </button>
 
-  <section id="boleta" class="receipt hidden">
+    <p class="hint" style="margin-top:12px">
+        Al confirmar, se guardará la venta y se descontará el stock correspondiente.
+    </p>
+</section>
+</div>
+
+<section id="boleta" class="receipt hidden">
     <div class="receipt-head">
-      <h2>BOLETA DE VENTA</h2>
-      <strong id="numeroBoleta"></strong>
-      <div class="receipt-meta">COMPROBANTE INTERNO DE VENTA</div>
+        <h2>BOLETA DE VENTA</h2>
+        <strong id="numeroBoleta"></strong>
+        <div class="receipt-meta">COMPROBANTE INTERNO DE VENTA</div>
     </div>
+
     <div class="receipt-meta" id="datosBoleta"></div>
+
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>Producto</th><th>Cant.</th><th>P.Unit.</th><th>Importe</th></tr></thead>
-        <tbody id="detalleBoleta"></tbody>
-      </table>
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Cant. / Peso</th>
+                    <th>Precio</th>
+                    <th>Importe</th>
+                </tr>
+            </thead>
+            <tbody id="detalleBoleta"></tbody>
+        </table>
     </div>
+
     <div class="summary">
-      <div class="total-line total"><span>TOTAL</span><span id="totalBoleta">S/ 0.00</span></div>
-      <div class="receipt-meta" id="pagoBoleta"></div>
+        <div class="total-line total">
+            <span>TOTAL</span>
+            <span id="totalBoleta">S/ 0.00</span>
+        </div>
+        <div class="receipt-meta" id="pagoBoleta"></div>
     </div>
-    <p class="receipt-note">Gracias por su compra.<br>Documento interno, no válido como comprobante electrónico autorizado por SUNAT.</p>
+
+    <p class="receipt-note">
+        Gracias por su compra.<br>
+        Documento interno, no válido como comprobante electrónico autorizado por SUNAT.
+    </p>
+
     <div class="receipt-actions no-print">
-      <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir boleta</button>
-      <button class="btn btn-secondary" id="nuevaVenta">Registrar otra venta</button>
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir boleta</button>
+        <button class="btn btn-secondary" id="nuevaVenta">Registrar otra venta</button>
     </div>
-  </section>
+</section>
+
 </div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+// ======================================
+// 1. IMPORTACIONES FIREBASE
+// ======================================
+
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
 import {
-  getFirestore, doc, getDoc, collection, runTransaction, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    getFirestore,
+    doc,
+    getDoc,
+    getDocs,
+    collection,
+    runTransaction,
+    serverTimestamp
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
 import {
-  getAuth, onAuthStateChanged, signOut
-} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    getAuth,
+    onAuthStateChanged,
+    signOut
+} from
+"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+// ======================================
+// 2. FUNCIÓN DE ELEMENTOS HTML
+// IMPORTANTE: SE DECLARA ANTES DE USARLA
+// ======================================
+
+const $ = id => document.getElementById(id);
+
+const carrito = new Map();
+
+let procesando = false;
+let buscando = false;
+
+// ======================================
+// 3. CONFIGURACIÓN FIREBASE
+// ======================================
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
-  authDomain: "bitel-247cf.firebaseapp.com",
-  projectId: "bitel-247cf",
-  storageBucket: "bitel-247cf.firebasestorage.app",
-  messagingSenderId: "773176941580",
-  appId: "1:773176941580:web:4c219da54d05f14f4b6229"
+    apiKey: "AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
+    authDomain: "bitel-247cf.firebaseapp.com",
+    projectId: "bitel-247cf",
+    storageBucket: "bitel-247cf.firebasestorage.app",
+    messagingSenderId: "773176941580",
+    appId: "1:773176941580:web:4c219da54d05f14f4b6229"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
+// ======================================
+// 4. VERIFICAR SESIÓN
+// ======================================
+
+let cancelarAuth;
+
 const user = await new Promise(resolve => {
-  const unsubscribe = onAuthStateChanged(auth, currentUser => {
-    unsubscribe();
-    resolve(currentUser);
-  });
+    cancelarAuth = onAuthStateChanged(auth, currentUser => {
+        cancelarAuth();
+        resolve(currentUser);
+    });
 });
 
 if (!user) {
-  window.location.replace("login.html");
-  throw new Error("Debes iniciar sesión.");
+    window.location.replace("login.html");
+    throw new Error("Debes iniciar sesión.");
 }
 
-document.getElementById("usuarioSesion").textContent =
-  "Sesión: " + (user.email || "Usuario");
+$("usuarioSesion").textContent =
+    "Sesión: " + (user.email || "Usuario");
 
-const $ = id => document.getElementById(id);
-const carrito = new Map();
-let procesando = false;
+// ======================================
+// 5. MENSAJES
+// ======================================
 
 function mostrarMensaje(texto, tipo = "error") {
-  $("mensaje").textContent = texto;
-  $("mensaje").className = "message " + tipo;
+    $("mensaje").textContent = texto;
+    $("mensaje").className = "message " + tipo;
 }
 
 function ocultarMensaje() {
-  $("mensaje").className = "message";
-  $("mensaje").textContent = "";
+    $("mensaje").className = "message";
+    $("mensaje").textContent = "";
 }
 
 function dinero(valor) {
-  return "S/ " + Number(valor || 0).toFixed(2);
+    return "S/ " + Number(valor || 0).toFixed(2);
+}
+
+// ======================================
+// 6. CÁLCULOS
+// ======================================
+
+function importeProducto(p) {
+    if (p.tipoVenta === "peso") {
+        return Number((p.precio * p.gramos / 1000).toFixed(2));
+    }
+
+    return Number((p.precio * p.cantidad).toFixed(2));
 }
 
 function totalActual() {
-  return [...carrito.values()].reduce((s, p) => s + p.precio * p.cantidad, 0);
+    return [...carrito.values()].reduce(
+        (s, p) => s + importeProducto(p), 0
+    );
 }
+
+// ======================================
+// 7. ACTUALIZAR CARRITO
+// ======================================
 
 function actualizarCarrito() {
-  const tbody = $("carrito");
-  tbody.innerHTML = "";
+    const tbody = $("carrito");
+    tbody.innerHTML = "";
 
-  if (carrito.size === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>';
-  } else {
-    for (const [id, p] of carrito) {
-      const tr = document.createElement("tr");
+    if (carrito.size === 0) {
+        tbody.innerHTML =
+        '<tr><td colspan="5" class="empty">Aún no agregaste productos.</td></tr>';
+    } else {
 
-      const nombre = document.createElement("td");
-      nombre.textContent = p.nombre + (p.codigo ? " (" + p.codigo + ")" : "");
+        for (const [id, p] of carrito) {
+            const tr = document.createElement("tr");
 
-      const precio = document.createElement("td");
-      precio.textContent = dinero(p.precio);
+            const nombre = document.createElement("td");
+            nombre.textContent = p.nombre +
+                (p.codigo ? " (" + p.codigo + ")" : "");
 
-      const tdCantidad = document.createElement("td");
-      const inputCantidad = document.createElement("input");
-      inputCantidad.className = "qty";
-      inputCantidad.type = "number";
-      inputCantidad.min = "1";
-      inputCantidad.step = "1";
-      inputCantidad.value = p.cantidad;
-      inputCantidad.addEventListener("change", () => {
-        const n = Number(inputCantidad.value);
-        if (!Number.isInteger(n) || n < 1) {
-          inputCantidad.value = p.cantidad;
-          return;
+            if (p.tipoVenta === "peso") {
+                const etiqueta = document.createElement("div");
+                etiqueta.className = "tipo-peso";
+                etiqueta.textContent = "⚖️ Venta por peso";
+                nombre.appendChild(etiqueta);
+            }
+
+            const precio = document.createElement("td");
+            precio.textContent = p.tipoVenta === "peso"
+                ? dinero(p.precio) + " / kg"
+                : dinero(p.precio);
+
+            const tdCantidad = document.createElement("td");
+            const inputCantidad = document.createElement("input");
+
+            inputCantidad.className = "qty";
+            inputCantidad.type = "number";
+            inputCantidad.min = "1";
+            inputCantidad.step = "1";
+
+            if (p.tipoVenta === "peso") {
+                inputCantidad.value = p.gramos;
+                inputCantidad.placeholder = "Gramos";
+                inputCantidad.title = "Ingresa el peso en gramos";
+
+                const texto = document.createElement("small");
+                texto.textContent = "gramos";
+                texto.style.display = "block";
+                texto.style.color = "#64748b";
+
+                tdCantidad.append(inputCantidad, texto);
+            } else {
+                inputCantidad.value = p.cantidad;
+                inputCantidad.title = "Ingresa unidades";
+                tdCantidad.appendChild(inputCantidad);
+            }
+
+            inputCantidad.addEventListener("change", () => {
+                const n = Number(inputCantidad.value);
+
+                if (!Number.isInteger(n) || n < 1) {
+                    inputCantidad.value =
+                        p.tipoVenta === "peso" ? p.gramos : p.cantidad;
+                    return;
+                }
+
+                if (p.tipoVenta === "peso") {
+                    p.gramos = n;
+                } else {
+                    p.cantidad = n;
+                }
+
+                actualizarCarrito();
+            });
+
+            const importe = document.createElement("td");
+            importe.textContent = dinero(importeProducto(p));
+
+            const tdEliminar = document.createElement("td");
+            const btn = document.createElement("button");
+
+            btn.className = "remove";
+            btn.textContent = "Quitar";
+
+            btn.addEventListener("click", () => {
+                carrito.delete(id);
+                actualizarCarrito();
+            });
+
+            tdEliminar.appendChild(btn);
+
+            tr.append(nombre, precio, tdCantidad, importe, tdEliminar);
+            tbody.appendChild(tr);
         }
-        p.cantidad = n;
-        actualizarCarrito();
-      });
-      tdCantidad.appendChild(inputCantidad);
-
-      const importe = document.createElement("td");
-      importe.textContent = dinero(p.precio * p.cantidad);
-
-      const tdEliminar = document.createElement("td");
-      const btn = document.createElement("button");
-      btn.className = "remove";
-      btn.textContent = "Quitar";
-      btn.addEventListener("click", () => {
-        carrito.delete(id);
-        actualizarCarrito();
-      });
-      tdEliminar.appendChild(btn);
-
-      tr.append(nombre, precio, tdCantidad, importe, tdEliminar);
-      tbody.appendChild(tr);
     }
-  }
 
-  const unidades = [...carrito.values()].reduce((s, p) => s + p.cantidad, 0);
-  $("cantidadItems").textContent = unidades;
-  $("totalVenta").textContent = dinero(totalActual());
-  calcularVuelto();
+    $("cantidadItems").textContent = carrito.size;
+    $("totalVenta").textContent = dinero(totalActual());
+
+    calcularVuelto();
 }
 
-async function buscarYAgregar() {
-  ocultarMensaje();
-  const code = $("codigoBarras").value.trim();
-  if (!code) {
-    mostrarMensaje("Escanea o escribe un código de barras.");
-    return;
-  }
+// ======================================
+// 8. AGREGAR PRODUCTO AL CARRITO
+// ======================================
 
-  $("estadoEscaner").textContent = "Buscando producto...";
-  try {
-    const ref = doc(db, "productos", code);
-    const snap = await getDoc(ref);
-
-    if (!snap.exists()) {
-      $("estadoEscaner").textContent = "Producto no encontrado.";
-      mostrarMensaje("No existe un producto con el código " + code + ".");
-      $("codigoBarras").select();
-      return;
-    }
-
+function agregarAlCarrito(snap) {
     const p = snap.data();
+
     if (!p.nombre || !Number.isFinite(Number(p.venta))) {
-      throw new Error("El producto no tiene nombre o precio de venta válido.");
+        throw new Error("El producto no tiene nombre o precio válido.");
     }
 
+    const tipo = p.tipoVenta === "peso" ? "peso" : "unidad";
     const key = snap.id;
     const existente = carrito.get(key);
 
     if (existente) {
-      existente.cantidad += 1;
+        if (existente.tipoVenta === "peso") {
+            mostrarMensaje(
+                "Este producto ya está en el carrito. Modifica los gramos en su casilla.",
+                "ok"
+            );
+        } else {
+            existente.cantidad += 1;
+        }
     } else {
-      carrito.set(key, {
-        id: snap.id,
-        codigo: p.codigo || code,
-        nombre: p.nombre,
-        precio: Number(p.venta),
-        cantidad: 1
-      });
+        carrito.set(key, {
+            id: snap.id,
+            codigo: p.codigo || "",
+            nombre: p.nombre,
+            tipoVenta: tipo,
+            precio: Number(p.venta),
+            cantidad: tipo === "unidad" ? 1 : 0,
+            gramos: 0
+        });
     }
 
-    $("estadoEscaner").textContent = "Agregado: " + p.nombre;
-    $("codigoBarras").value = "";
-    $("codigoBarras").focus();
-    actualizarCarrito();
+    $("estadoEscaner").textContent =
+        tipo === "peso"
+        ? "Producto por peso agregado. Ingresa los gramos en el carrito."
+        : "Producto agregado: " + p.nombre;
 
-  } catch (error) {
-    console.error(error);
-    $("estadoEscaner").textContent = "Error al buscar producto.";
-    mostrarMensaje("No se pudo buscar el producto: " + error.message);
-  }
+    $("codigoBarras").value = "";
+    $("resultados").classList.add("hidden");
+
+    actualizarCarrito();
+}
+
+// ======================================
+// 9. BUSCAR POR CÓDIGO O NOMBRE
+// ======================================
+
+async function buscarYAgregar() {
+    if (buscando) return;
+
+    ocultarMensaje();
+
+    const busqueda = $("codigoBarras").value.trim();
+
+    if (!busqueda) {
+        mostrarMensaje("Escribe el nombre o código del producto.");
+        return;
+    }
+
+    buscando = true;
+    $("estadoEscaner").textContent = "Buscando producto...";
+    $("resultados").classList.add("hidden");
+    $("resultados").innerHTML = "";
+
+    try {
+        // PRIMERO BUSCAR CÓDIGO EXACTO
+        const ref = doc(db, "productos", busqueda);
+        const snapCodigo = await getDoc(ref);
+
+        if (snapCodigo.exists()) {
+            agregarAlCarrito(snapCodigo);
+            return;
+        }
+
+        // SI NO EXISTE EL CÓDIGO, BUSCAR POR NOMBRE
+        const snapshot = await getDocs(collection(db, "productos"));
+
+        const termino = busqueda.toLocaleLowerCase("es");
+
+        const coincidencias = snapshot.docs.filter(documento => {
+            const p = documento.data();
+
+            const nombre = String(p.nombre || "")
+                .toLocaleLowerCase("es");
+
+            const codigo = String(p.codigo || "")
+                .toLocaleLowerCase("es");
+
+            return nombre.includes(termino) ||
+                   codigo.includes(termino);
+        });
+
+        if (coincidencias.length === 0) {
+            $("estadoEscaner").textContent = "No se encontraron productos.";
+            mostrarMensaje("No encontramos productos con: " + busqueda);
+            return;
+        }
+
+        if (coincidencias.length === 1) {
+            agregarAlCarrito(coincidencias[0]);
+            return;
+        }
+
+        // MOSTRAR COINCIDENCIAS
+        const contenedor = $("resultados");
+        contenedor.innerHTML = "";
+
+        const titulo = document.createElement("div");
+        titulo.textContent = "Selecciona el producto:";
+        titulo.style.padding = "12px";
+        titulo.style.fontWeight = "bold";
+        titulo.style.background = "#f8fafc";
+        contenedor.appendChild(titulo);
+
+        coincidencias.forEach(documento => {
+            const p = documento.data();
+
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "resultado";
+
+            const nombre = document.createElement("strong");
+            nombre.textContent = p.nombre || "Producto sin nombre";
+
+            const detalle = document.createElement("small");
+
+            if (p.tipoVenta === "peso") {
+                detalle.textContent =
+                    "Por peso | " + dinero(p.venta) +
+                    " por kg | Stock: " +
+                    Number(p.stockGramos || 0) + " gramos";
+            } else {
+                detalle.textContent =
+                    "Por unidad | " + dinero(p.venta) +
+                    " | Stock: " + Number(p.cantidad || 0) + " unidades";
+            }
+
+            boton.append(nombre, detalle);
+
+            boton.addEventListener("click", () => {
+                agregarAlCarrito(documento);
+            });
+
+            contenedor.appendChild(boton);
+        });
+
+        contenedor.classList.remove("hidden");
+        $("estadoEscaner").textContent =
+            coincidencias.length + " productos encontrados.";
+
+    } catch (error) {
+        console.error(error);
+        $("estadoEscaner").textContent = "Error al buscar producto.";
+        mostrarMensaje("No se pudo buscar: " + error.message);
+
+    } finally {
+        buscando = false;
+    }
 }
 
 $("buscarProducto").addEventListener("click", buscarYAgregar);
+
 $("codigoBarras").addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    buscarYAgregar();
-  }
+    if (e.key === "Enter") {
+        e.preventDefault();
+        buscarYAgregar();
+    }
 });
 
+// ======================================
+// 10. MÉTODO DE PAGO
+// ======================================
+
 function actualizarMetodoPago() {
-  const metodo = $("metodoPago").value;
-  const requiereReferencia = ["Yape", "Plin", "Tarjeta"].includes(metodo);
-  $("referenciaBox").classList.toggle("hidden", !requiereReferencia);
-  $("efectivoBox").classList.toggle("hidden", metodo !== "Efectivo");
-  $("referenciaPago").required = requiereReferencia;
-  $("montoRecibido").required = metodo === "Efectivo";
-  calcularVuelto();
+    const metodo = $("metodoPago").value;
+
+    const requiereReferencia =
+        ["Yape", "Plin", "Tarjeta"].includes(metodo);
+
+    $("referenciaBox").classList.toggle("hidden", !requiereReferencia);
+    $("efectivoBox").classList.toggle("hidden", metodo !== "Efectivo");
+
+    $("referenciaPago").required = requiereReferencia;
+    $("montoRecibido").required = metodo === "Efectivo";
+
+    calcularVuelto();
 }
+
 $("metodoPago").addEventListener("change", actualizarMetodoPago);
 
 function calcularVuelto() {
-  const metodo = $("metodoPago").value;
-  const total = totalActual();
-  const recibido = Number($("montoRecibido").value || 0);
-  const vuelto = metodo === "Efectivo" ? Math.max(0, recibido - total) : 0;
-  $("vuelto").textContent = dinero(vuelto);
+    const metodo = $("metodoPago").value;
+    const total = totalActual();
+    const recibido = Number($("montoRecibido").value || 0);
+
+    const vuelto = metodo === "Efectivo"
+        ? Math.max(0, recibido - total)
+        : 0;
+
+    $("vuelto").textContent = dinero(vuelto);
 }
+
 $("montoRecibido").addEventListener("input", calcularVuelto);
 actualizarMetodoPago();
 
+// ======================================
+// 11. FECHA Y UTILIDADES
+// ======================================
+
 function fechaLocal() {
-  return new Date().toLocaleString("es-PE", {
-    dateStyle: "short",
-    timeStyle: "short"
-  });
+    return new Date().toLocaleString("es-PE", {
+        dateStyle: "short",
+        timeStyle: "short"
+    });
 }
 
 function escaparHTML(texto) {
-  return String(texto ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-  })[c]);
+    return String(texto ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
 }
+
+// ======================================
+// 12. MOSTRAR BOLETA
+// ======================================
 
 function mostrarBoleta(venta) {
-  $("numeroBoleta").textContent = venta.numeroBoleta;
-  $("datosBoleta").innerHTML =
-    "Fecha: " + escaparHTML(venta.fechaTexto) + "<br>" +
-    "Cliente: " + escaparHTML(venta.cliente || "Cliente general") + "<br>" +
-    (venta.documentoCliente ? "DNI/RUC: " + escaparHTML(venta.documentoCliente) + "<br>" : "") +
-    "Atendido por: " + escaparHTML(venta.usuarioCorreo || "");
+    $("numeroBoleta").textContent = venta.numeroBoleta;
 
-  $("detalleBoleta").innerHTML = "";
-  venta.items.forEach(item => {
-    const tr = document.createElement("tr");
-    [item.nombre, item.cantidad, dinero(item.precio), dinero(item.importe)].forEach(value => {
-      const td = document.createElement("td");
-      td.textContent = value;
-      tr.appendChild(td);
+    $("datosBoleta").innerHTML =
+        "Fecha: " + escaparHTML(venta.fechaTexto) + "<br>" +
+        "Cliente: " + escaparHTML(venta.cliente || "Cliente general") + "<br>" +
+        (venta.documentoCliente
+            ? "DNI/RUC: " + escaparHTML(venta.documentoCliente) + "<br>"
+            : "") +
+        "Atendido por: " + escaparHTML(venta.usuarioCorreo || "");
+
+    $("detalleBoleta").innerHTML = "";
+
+    venta.items.forEach(item => {
+        const tr = document.createElement("tr");
+
+        const cantidadTexto = item.tipoVenta === "peso"
+            ? Number(item.gramos).toLocaleString("es-PE") + " g"
+            : item.cantidad + " und.";
+
+        const precioTexto = item.tipoVenta === "peso"
+            ? dinero(item.precio) + " / kg"
+            : dinero(item.precio);
+
+        [
+            item.nombre,
+            cantidadTexto,
+            precioTexto,
+            dinero(item.importe)
+        ].forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        $("detalleBoleta").appendChild(tr);
     });
-    $("detalleBoleta").appendChild(tr);
-  });
 
-  $("totalBoleta").textContent = dinero(venta.total);
-  $("pagoBoleta").innerHTML =
-    "Método de pago: " + escaparHTML(venta.metodoPago) + "<br>" +
-    (venta.referenciaPago ? "Referencia: " + escaparHTML(venta.referenciaPago) + "<br>" : "") +
-    (venta.metodoPago === "Efectivo"
-      ? "Recibido: " + dinero(venta.montoRecibido) + "<br>Vuelto: " + dinero(venta.vuelto)
-      : "") +
-    (venta.observacion ? "<br>Observación: " + escaparHTML(venta.observacion) : "");
+    $("totalBoleta").textContent = dinero(venta.total);
 
-  $("boleta").classList.remove("hidden");
-  $("boleta").scrollIntoView({behavior:"smooth"});
+    $("pagoBoleta").innerHTML =
+        "Método de pago: " + escaparHTML(venta.metodoPago) + "<br>" +
+        (venta.referenciaPago
+            ? "Referencia: " + escaparHTML(venta.referenciaPago) + "<br>"
+            : "") +
+        (venta.metodoPago === "Efectivo"
+            ? "Recibido: " + dinero(venta.montoRecibido) +
+              "<br>Vuelto: " + dinero(venta.vuelto)
+            : "") +
+        (venta.observacion
+            ? "<br>Observación: " + escaparHTML(venta.observacion)
+            : "");
+
+    $("boleta").classList.remove("hidden");
+    $("boleta").scrollIntoView({behavior:"smooth"});
 }
 
+// ======================================
+// 13. CONFIRMAR VENTA
+// ======================================
+
 async function confirmarVenta() {
-  ocultarMensaje();
+    ocultarMensaje();
 
-  if (procesando) return;
-  if (carrito.size === 0) {
-    mostrarMensaje("Agrega al menos un producto antes de confirmar.");
-    return;
-  }
+    if (procesando) return;
 
-  const metodoPago = $("metodoPago").value;
-  const total = Number(totalActual().toFixed(2));
-  const referenciaPago = $("referenciaPago").value.trim();
-  const montoRecibido = Number($("montoRecibido").value || 0);
+    if (carrito.size === 0) {
+        mostrarMensaje("Agrega al menos un producto antes de confirmar.");
+        return;
+    }
 
-  if (["Yape", "Plin", "Tarjeta"].includes(metodoPago) && !referenciaPago) {
-    mostrarMensaje("Ingresa el código de referencia de " + metodoPago + ".");
-    $("referenciaPago").focus();
-    return;
-  }
-
-  if (metodoPago === "Efectivo" && (!Number.isFinite(montoRecibido) || montoRecibido < total)) {
-    mostrarMensaje("El monto recibido debe ser igual o mayor al total.");
-    $("montoRecibido").focus();
-    return;
-  }
-
-  const items = [...carrito.values()].map(p => ({
-    productoId: p.id,
-    codigo: p.codigo || "",
-    nombre: p.nombre,
-    precio: Number(p.precio),
-    cantidad: Number(p.cantidad),
-    importe: Number((p.precio * p.cantidad).toFixed(2))
-  }));
-
-  const ventaRef = doc(collection(db, "ventas"));
-  const contadorRef = doc(db, "contadores", "boletas");
-  const refsProductos = items.map(item => doc(db, "productos", item.productoId));
-
-  procesando = true;
-  $("confirmarVenta").disabled = true;
-  $("confirmarVenta").textContent = "Procesando venta...";
-
-  try {
-    const fechaTexto = fechaLocal();
-    const vuelto = metodoPago === "Efectivo"
-      ? Number((montoRecibido - total).toFixed(2))
-      : 0;
-
-    const ventaGuardada = await runTransaction(db, async transaction => {
-      const contadorSnap = await transaction.get(contadorRef);
-      const productosSnap = [];
-
-      for (const ref of refsProductos) {
-        productosSnap.push(await transaction.get(ref));
-      }
-
-      const numeroActual = contadorSnap.exists()
-        ? Number(contadorSnap.data().ultimoNumero || 0)
-        : 0;
-      const siguiente = numeroActual + 1;
-      const numeroBoleta = "B001-" + String(siguiente).padStart(8, "0");
-
-      productosSnap.forEach((snap, index) => {
-        const item = items[index];
-
-        if (!snap.exists()) {
-          throw new Error("El producto " + item.nombre + " ya no existe en inventario.");
+    for (const p of carrito.values()) {
+        if (p.tipoVenta === "peso" &&
+            (!Number.isInteger(p.gramos) || p.gramos <= 0)) {
+            mostrarMensaje(
+                "Ingresa los gramos que deseas vender de " + p.nombre + "."
+            );
+            return;
         }
+    }
 
-        const stock = Number(snap.data().cantidad || 0);
-        if (stock < item.cantidad) {
-          throw new Error(
-            "Stock insuficiente para " + item.nombre +
-            ". Disponible: " + stock + ", solicitado: " + item.cantidad
-          );
-        }
-      });
+    const metodoPago = $("metodoPago").value;
+    const total = Number(totalActual().toFixed(2));
+    const referenciaPago = $("referenciaPago").value.trim();
+    const montoRecibido = Number($("montoRecibido").value || 0);
 
-      transaction.set(contadorRef, {
-        ultimoNumero: siguiente,
-        actualizadoEn: serverTimestamp()
-      }, { merge: true });
+    if (
+        ["Yape", "Plin", "Tarjeta"].includes(metodoPago) &&
+        !referenciaPago
+    ) {
+        mostrarMensaje("Ingresa el código de referencia de " + metodoPago + ".");
+        $("referenciaPago").focus();
+        return;
+    }
 
-      productosSnap.forEach((snap, index) => {
-        const stockActual = Number(snap.data().cantidad || 0);
-        transaction.update(refsProductos[index], {
-          cantidad: stockActual - items[index].cantidad,
-          actualizadoEn: serverTimestamp()
-        });
-      });
+    if (
+        metodoPago === "Efectivo" &&
+        (!Number.isFinite(montoRecibido) || montoRecibido < total)
+    ) {
+        mostrarMensaje("El monto recibido debe ser igual o mayor al total.");
+        $("montoRecibido").focus();
+        return;
+    }
 
-      const venta = {
-        numeroBoleta,
-        tipoComprobante: "BOLETA_INTERNA",
-        items,
-        subtotal: total,
-        total,
-        metodoPago,
-        referenciaPago: referenciaPago || "",
-        montoRecibido: metodoPago === "Efectivo" ? montoRecibido : total,
-        vuelto,
-        cliente: $("cliente").value.trim(),
-        documentoCliente: $("documentoCliente").value.trim(),
-        observacion: $("observacion").value.trim(),
-        usuarioUid: user.uid,
-        usuarioCorreo: user.email || "",
-        fechaTexto,
-        creadoEn: serverTimestamp()
-      };
+    const items = [...carrito.values()].map(p => ({
+        productoId: p.id,
+        codigo: p.codigo || "",
+        nombre: p.nombre,
+        tipoVenta: p.tipoVenta,
+        precio: Number(p.precio),
+        cantidad: p.tipoVenta === "peso"
+            ? Number((p.gramos / 1000).toFixed(3))
+            : Number(p.cantidad),
+        gramos: p.tipoVenta === "peso" ? p.gramos : 0,
+        importe: importeProducto(p)
+    }));
 
-      transaction.set(ventaRef, venta);
-      return venta;
-    });
+    const ventaRef = doc(collection(db, "ventas"));
+    const contadorRef = doc(db, "contadores", "boletas");
+    const refsProductos = items.map(item =>
+        doc(db, "productos", item.productoId)
+    );
 
-    mostrarBoleta(ventaGuardada);
-    carrito.clear();
-    actualizarCarrito();
-    $("cliente").value = "";
-    $("documentoCliente").value = "";
-    $("referenciaPago").value = "";
-    $("montoRecibido").value = "";
-    $("observacion").value = "";
-    $("estadoEscaner").textContent = "Venta registrada correctamente.";
+    procesando = true;
+    $("confirmarVenta").disabled = true;
+    $("confirmarVenta").textContent = "Procesando venta...";
 
-  } catch (error) {
-    console.error("Error al registrar venta:", error);
-    mostrarMensaje("No se pudo registrar la venta: " + error.message);
-  } finally {
-    procesando = false;
-    $("confirmarVenta").disabled = false;
-    $("confirmarVenta").textContent = "Confirmar venta y generar boleta";
-  }
+    try {
+        const fechaTexto = fechaLocal();
+
+        const vuelto = metodoPago === "Efectivo"
+            ? Number((montoRecibido - total).toFixed(2))
+            : 0;
+
+        const ventaGuardada = await runTransaction(
+            db,
+            async transaction => {
+
+                // Todas las lecturas se hacen antes de las escrituras.
+                const contadorSnap = await transaction.get(contadorRef);
+                const productosSnap = [];
+
+                for (const ref of refsProductos) {
+                    productosSnap.push(await transaction.get(ref));
+                }
+
+                const numeroActual = contadorSnap.exists()
+                    ? Number(contadorSnap.data().ultimoNumero || 0)
+                    : 0;
+
+                const siguiente = numeroActual + 1;
+                const numeroBoleta =
+                    "B001-" + String(siguiente).padStart(8, "0");
+
+                // VALIDAR STOCK
+                productosSnap.forEach((snap, index) => {
+                    const item = items[index];
+
+                    if (!snap.exists()) {
+                        throw new Error(
+                            "El producto " + item.nombre +
+                            " ya no existe en inventario."
+                        );
+                    }
+
+                    const producto = snap.data();
+                    const tipoActual = producto.tipoVenta === "peso"
+                        ? "peso"
+                        : "unidad";
+
+                    if (tipoActual !== item.tipoVenta) {
+                        throw new Error(
+                            "El tipo de venta de " + item.nombre +
+                            " cambió en inventario. Vuelve a agregarlo."
+                        );
+                    }
+
+                    if (item.tipoVenta === "peso") {
+                        const stock = Number(producto.stockGramos || 0);
+
+                        if (stock < item.gramos) {
+                            throw new Error(
+                                "Stock insuficiente de " + item.nombre +
+                                ". Disponible: " + stock +
+                                " gramos. Solicitado: " + item.gramos +
+                                " gramos."
+                            );
+                        }
+                    } else {
+                        const stock = Number(producto.cantidad || 0);
+
+                        if (stock < item.cantidad) {
+                            throw new Error(
+                                "Stock insuficiente para " + item.nombre +
+                                ". Disponible: " + stock +
+                                ", solicitado: " + item.cantidad
+                            );
+                        }
+                    }
+                });
+
+                // CONTADOR DE BOLETAS
+                transaction.set(contadorRef, {
+                    ultimoNumero: siguiente,
+                    actualizadoEn: serverTimestamp()
+                }, { merge: true });
+
+                // DESCONTAR INVENTARIO
+                productosSnap.forEach((snap, index) => {
+                    const item = items[index];
+                    const producto = snap.data();
+                    const productoRef = refsProductos[index];
+
+                    if (item.tipoVenta === "peso") {
+                        const stockActual = Number(producto.stockGramos || 0);
+
+                        transaction.update(productoRef, {
+                            stockGramos: stockActual - item.gramos,
+                            actualizadoEn: serverTimestamp()
+                        });
+                    } else {
+                        const stockActual = Number(producto.cantidad || 0);
+
+                        transaction.update(productoRef, {
+                            cantidad: stockActual - item.cantidad,
+                            actualizadoEn: serverTimestamp()
+                        });
+                    }
+                });
+
+                // GUARDAR VENTA
+                const venta = {
+                    numeroBoleta,
+                    tipoComprobante: "BOLETA_INTERNA",
+                    items,
+                    subtotal: total,
+                    total,
+                    metodoPago,
+                    referenciaPago: referenciaPago || "",
+                    montoRecibido: metodoPago === "Efectivo"
+                        ? montoRecibido
+                        : total,
+                    vuelto,
+                    cliente: $("cliente").value.trim(),
+                    documentoCliente: $("documentoCliente").value.trim(),
+                    observacion: $("observacion").value.trim(),
+                    usuarioUid: user.uid,
+                    usuarioCorreo: user.email || "",
+                    fechaTexto,
+                    creadoEn: serverTimestamp()
+                };
+
+                transaction.set(ventaRef, venta);
+                return venta;
+            }
+        );
+
+        mostrarBoleta(ventaGuardada);
+
+        carrito.clear();
+        actualizarCarrito();
+
+        $("cliente").value = "";
+        $("documentoCliente").value = "";
+        $("referenciaPago").value = "";
+        $("montoRecibido").value = "";
+        $("observacion").value = "";
+
+        $("estadoEscaner").textContent =
+            "Venta registrada correctamente.";
+
+    } catch (error) {
+        console.error("Error al registrar venta:", error);
+        mostrarMensaje("No se pudo registrar la venta: " + error.message);
+
+    } finally {
+        procesando = false;
+        $("confirmarVenta").disabled = false;
+        $("confirmarVenta").textContent =
+            "Confirmar venta y generar boleta";
+    }
 }
 
 $("confirmarVenta").addEventListener("click", confirmarVenta);
 
+// ======================================
+// 14. NUEVA VENTA
+// ======================================
+
 $("nuevaVenta").addEventListener("click", () => {
-  $("boleta").classList.add("hidden");
-  $("codigoBarras").focus();
-  $("metodoPago").value = "Efectivo";
-  actualizarMetodoPago();
-  window.scrollTo({top:0, behavior:"smooth"});
+    $("boleta").classList.add("hidden");
+    $("codigoBarras").focus();
+    $("metodoPago").value = "Efectivo";
+    actualizarMetodoPago();
+    window.scrollTo({top:0, behavior:"smooth"});
 });
 
+// ======================================
+// 15. CERRAR SESIÓN
+// ======================================
+
 $("cerrarSesion").addEventListener("click", async () => {
-  try {
-    await signOut(auth);
-    window.location.replace("login.html");
-  } catch (error) {
-    mostrarMensaje("No se pudo cerrar sesión: " + error.message);
-  }
+    try {
+        await signOut(auth);
+        window.location.replace("login.html");
+    } catch (error) {
+        mostrarMensaje("No se pudo cerrar sesión: " + error.message);
+    }
 });
 
 $("codigoBarras").focus();
+
 </script>
 </body>
 </html>
