@@ -47,13 +47,102 @@ th{background:#f8fafc;color:#475569}
 .receipt th,.receipt td{font-size:11px;padding:7px 4px}
 .total{font-size:21px;font-weight:bold}
 .modal-actions{display:flex;gap:8px;margin-top:15px;flex-wrap:wrap}
-@media(max-width:800px){.filters{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr}}
-@media(max-width:550px){body{padding:10px}.header{align-items:flex-start;flex-direction:column}.filters{grid-template-columns:1fr}.panel{padding:14px}}
-@media print{
-body *{visibility:hidden}
-#boletaImpresion,#boletaImpresion *{visibility:visible}
-#boletaImpresion{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm}
-.no-print{display:none!important}
+
+@media(max-width:800px){
+.filters{grid-template-columns:1fr 1fr}
+.stats{grid-template-columns:1fr}
+}
+@media(max-width:550px){
+body{padding:10px}
+.header{align-items:flex-start;flex-direction:column}
+.filters{grid-template-columns:1fr}
+.panel{padding:14px}
+}
+
+/* IMPRESIÓN TÉRMICA HOIN 80 MM */
+@page {
+    size: 80mm auto;
+    margin: 0;
+}
+
+@media print {
+    html, body {
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    #modal,
+    #modal .modal-card,
+    #boletaImpresion,
+    #boletaImpresion * {
+        visibility: visible !important;
+    }
+
+    #modal {
+        display: block !important;
+        position: static !important;
+        width: 80mm !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    #modal .modal-card {
+        display: block !important;
+        position: static !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    #boletaImpresion {
+        position: static !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 3mm 4mm !important;
+        border: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+    }
+
+    #boletaImpresion .table-wrap {
+        overflow: visible !important;
+    }
+
+    #boletaImpresion table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+    }
+
+    #boletaImpresion th,
+    #boletaImpresion td {
+        font-size: 9px !important;
+        padding: 5px 2px !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+    }
+
+    .no-print {
+        display: none !important;
+        visibility: hidden !important;
+    }
 }
 </style>
 </head>
