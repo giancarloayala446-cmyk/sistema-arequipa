@@ -57,15 +57,16 @@ label {
     font-weight: bold;
 }
 
-input {
+input, select {
     padding: 13px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     width: 100%;
     font-size: 14px;
+    background: white;
 }
 
-input:focus {
+input:focus, select:focus {
     outline: none;
     border-color: #2563eb;
 }
@@ -127,7 +128,7 @@ table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 25px;
-    min-width: 850px;
+    min-width: 1050px;
 }
 
 th, td {
@@ -138,6 +139,18 @@ th, td {
 }
 
 th { background: #f8fafc; }
+
+.tipo-info {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 13px;
+    border-radius: 8px;
+    color: #1e40af;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.oculto { display: none !important; }
 
 @media(max-width:650px) {
     body { padding: 10px; }
@@ -150,7 +163,6 @@ th { background: #f8fafc; }
 </head>
 
 <body>
-
 <div class="container">
 
     <h2>📦 Registrar producto</h2>
@@ -163,19 +175,16 @@ th { background: #f8fafc; }
     </div>
 
     <form id="formProducto">
-
         <div class="form-grid">
 
             <div class="field full">
                 <label>Código de barras (opcional)</label>
-
                 <div class="scanrow">
                     <input
                         id="codigo"
                         autocomplete="off"
                         placeholder="Escanea o escribe el código. También puedes dejarlo vacío"
                     >
-
                     <button type="button" class="clear" id="buscar">
                         Buscar
                     </button>
@@ -198,23 +207,98 @@ th { background: #f8fafc; }
             </div>
 
             <div class="field">
+                <label>Tipo de venta *</label>
+                <select id="tipoVenta" required>
+                    <option value="unidad">Por unidad</option>
+                    <option value="peso">Por peso (kg / gramos)</option>
+                </select>
+            </div>
+
+            <div class="field">
                 <label>Precio de compra (S/) *</label>
-                <input id="compra" type="number" min="0" step="0.01" required>
+                <input
+                    id="compra"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                >
+                <small id="ayudaCompra">Costo de compra por unidad.</small>
             </div>
 
             <div class="field">
-                <label>Precio de venta (S/) *</label>
-                <input id="venta" type="number" min="0" step="0.01" required>
+                <label id="labelVenta">Precio de venta por unidad (S/) *</label>
+                <input
+                    id="venta"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    placeholder="0.00"
+                >
+                <small id="ayudaVenta">Precio al que vendes cada unidad.</small>
             </div>
 
-            <div class="field">
-                <label>Cantidad inicial *</label>
-                <input id="cantidad" type="number" min="0" step="1" required>
+            <!-- CAMPOS PARA PRODUCTOS POR UNIDAD -->
+            <div class="field" id="grupoCantidad">
+                <label>Cantidad inicial (unidades) *</label>
+                <input
+                    id="cantidad"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="Ej. 20"
+                >
             </div>
 
-            <div class="field">
-                <label>Stock mínimo *</label>
-                <input id="minimo" type="number" min="0" step="1" required>
+            <div class="field" id="grupoMinimo">
+                <label>Stock mínimo (unidades) *</label>
+                <input
+                    id="minimo"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required
+                    placeholder="Ej. 5"
+                >
+            </div>
+
+            <!-- CAMPOS PARA PRODUCTOS POR PESO -->
+            <div class="field oculto" id="grupoStockGramos">
+                <label>Stock inicial (gramos) *</label>
+                <input
+                    id="stockGramos"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="Ej. 10000"
+                >
+                <small>Ejemplo: 10 kg = 10000 gramos.</small>
+            </div>
+
+            <div class="field oculto" id="grupoMinimoGramos">
+                <label>Stock mínimo (gramos) *</label>
+                <input
+                    id="minimoGramos"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="Ej. 1000"
+                >
+                <small>Ejemplo: 1 kg = 1000 gramos.</small>
+            </div>
+
+            <div class="field full" id="informacionPeso">
+                <div class="tipo-info">
+                    ⚖️ <strong>Venta por peso:</strong>
+                    el precio de venta se registrará por kilogramo.
+                    En ventas podrás ingresar los gramos que desea comprar el cliente.
+                    <br>
+                    Ejemplo: S/ 5.00 por kg. Si ingresas 500 gramos,
+                    el importe será S/ 2.50.
+                </div>
             </div>
 
         </div>
@@ -228,7 +312,6 @@ th { background: #f8fafc; }
                 Guardar producto
             </button>
         </div>
-
     </form>
 
     <div id="mensaje"></div>
@@ -243,6 +326,7 @@ th { background: #f8fafc; }
                     <th>Producto</th>
                     <th>Categoría</th>
                     <th>Marca</th>
+                    <th>Tipo</th>
                     <th>Compra</th>
                     <th>Venta</th>
                     <th>Stock</th>
@@ -253,12 +337,11 @@ th { background: #f8fafc; }
 
             <tbody id="lista">
                 <tr>
-                    <td colspan="9">Cargando productos...</td>
+                    <td colspan="10">Cargando productos...</td>
                 </tr>
             </tbody>
         </table>
     </div>
-
 </div>
 
 <script type="module">
@@ -299,6 +382,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
 // ======================================
 // 2. VERIFICAR SESIÓN
@@ -316,8 +400,6 @@ if (!usuarioActual) {
     throw new Error("Sesión no iniciada.");
 }
 
-const db = getFirestore(app);
-
 // ======================================
 // 3. ELEMENTOS
 // ======================================
@@ -329,10 +411,69 @@ const guardar = document.getElementById("guardar");
 const lista = document.getElementById("lista");
 const conexion = document.getElementById("conexion");
 
+const tipoVenta = document.getElementById("tipoVenta");
+
+const grupoCantidad = document.getElementById("grupoCantidad");
+const grupoMinimo = document.getElementById("grupoMinimo");
+const grupoStockGramos = document.getElementById("grupoStockGramos");
+const grupoMinimoGramos = document.getElementById("grupoMinimoGramos");
+const informacionPeso = document.getElementById("informacionPeso");
+
+const cantidad = document.getElementById("cantidad");
+const minimo = document.getElementById("minimo");
+const stockGramos = document.getElementById("stockGramos");
+const minimoGramos = document.getElementById("minimoGramos");
+
+const venta = document.getElementById("venta");
+const compra = document.getElementById("compra");
+
 let documentoActual = null;
 let codigoOriginal = "";
 let buscando = false;
 let guardando = false;
+
+// ======================================
+// 4. MOSTRAR CAMPOS SEGÚN TIPO DE VENTA
+// ======================================
+
+function actualizarTipoVenta() {
+    const esPeso = tipoVenta.value === "peso";
+
+    grupoCantidad.classList.toggle("oculto", esPeso);
+    grupoMinimo.classList.toggle("oculto", esPeso);
+
+    grupoStockGramos.classList.toggle("oculto", !esPeso);
+    grupoMinimoGramos.classList.toggle("oculto", !esPeso);
+    informacionPeso.classList.toggle("oculto", !esPeso);
+
+    cantidad.required = !esPeso;
+    minimo.required = !esPeso;
+
+    stockGramos.required = esPeso;
+    minimoGramos.required = esPeso;
+
+    document.getElementById("labelVenta").textContent =
+        esPeso
+        ? "Precio de venta por kilogramo (S/) *"
+        : "Precio de venta por unidad (S/) *";
+
+    document.getElementById("ayudaVenta").textContent =
+        esPeso
+        ? "Precio correspondiente a 1 kilogramo."
+        : "Precio al que vendes cada unidad.";
+
+    document.getElementById("ayudaCompra").textContent =
+        esPeso
+        ? "Costo de compra por kilogramo."
+        : "Costo de compra por unidad.";
+}
+
+tipoVenta.addEventListener("change", actualizarTipoVenta);
+actualizarTipoVenta();
+
+// ======================================
+// 5. MENSAJES
+// ======================================
 
 function aviso(texto, color = "green") {
     mensaje.textContent = texto;
@@ -340,7 +481,7 @@ function aviso(texto, color = "green") {
 }
 
 // ======================================
-// 4. LIMPIAR FORMULARIO
+// 6. LIMPIAR FORMULARIO
 // ======================================
 
 function limpiarFormulario() {
@@ -348,6 +489,9 @@ function limpiarFormulario() {
 
     documentoActual = null;
     codigoOriginal = "";
+
+    tipoVenta.value = "unidad";
+    actualizarTipoVenta();
 
     guardar.textContent = "Guardar producto";
     guardar.disabled = false;
@@ -362,7 +506,7 @@ document.getElementById("nuevo").addEventListener(
 );
 
 // ======================================
-// 5. CARGAR PRODUCTO PARA EDITAR
+// 7. CARGAR PRODUCTO PARA EDITAR
 // ======================================
 
 function cargarDatos(p, id) {
@@ -372,10 +516,22 @@ function cargarDatos(p, id) {
     document.getElementById("categoria").value = p.categoria || "";
     document.getElementById("marca").value = p.marca || "";
 
-    document.getElementById("compra").value = p.compra ?? 0;
-    document.getElementById("venta").value = p.venta ?? 0;
-    document.getElementById("cantidad").value = p.cantidad ?? 0;
-    document.getElementById("minimo").value = p.minimo ?? 0;
+    compra.value = p.compra ?? 0;
+    venta.value = p.venta ?? 0;
+
+    // Compatibilidad con productos antiguos:
+    // si no tienen tipoVenta, se consideran por unidad.
+    tipoVenta.value = p.tipoVenta === "peso" ? "peso" : "unidad";
+
+    if (tipoVenta.value === "peso") {
+        stockGramos.value = p.stockGramos ?? 0;
+        minimoGramos.value = p.minimoGramos ?? 0;
+    } else {
+        cantidad.value = p.cantidad ?? 0;
+        minimo.value = p.minimo ?? 0;
+    }
+
+    actualizarTipoVenta();
 
     documentoActual = id;
     codigoOriginal = p.codigo || "";
@@ -385,7 +541,7 @@ function cargarDatos(p, id) {
 }
 
 // ======================================
-// 6. BUSCAR POR CÓDIGO DE BARRAS
+// 8. BUSCAR POR CÓDIGO DE BARRAS
 // ======================================
 
 async function buscarProducto() {
@@ -440,7 +596,6 @@ document.getElementById("buscar").addEventListener(
     buscarProducto
 );
 
-// Lector de código de barras que envía Enter.
 codigo.addEventListener("keydown", function(e) {
     if (e.key === "Enter") {
         e.preventDefault();
@@ -449,7 +604,7 @@ codigo.addEventListener("keydown", function(e) {
 });
 
 // ======================================
-// 7. GUARDAR O ACTUALIZAR PRODUCTO
+// 9. GUARDAR O ACTUALIZAR PRODUCTO
 // ======================================
 
 form.addEventListener("submit", async function(e) {
@@ -457,32 +612,68 @@ form.addEventListener("submit", async function(e) {
 
     if (guardando) return;
 
+    const esPeso = tipoVenta.value === "peso";
+
     const p = {
         codigo: codigo.value.trim(),
         nombre: document.getElementById("nombre").value.trim(),
         categoria: document.getElementById("categoria").value.trim(),
         marca: document.getElementById("marca").value.trim(),
-        compra: Number(document.getElementById("compra").value),
-        venta: Number(document.getElementById("venta").value),
-        cantidad: Number(document.getElementById("cantidad").value),
-        minimo: Number(document.getElementById("minimo").value)
+
+        tipoVenta: tipoVenta.value,
+
+        compra: Number(compra.value),
+        venta: Number(venta.value),
+
+        // Se mantienen los campos tradicionales para productos
+        // vendidos por unidad.
+        cantidad: esPeso ? 0 : Number(cantidad.value),
+        minimo: esPeso ? 0 : Number(minimo.value),
+
+        // Los productos por peso manejan su inventario en gramos.
+        stockGramos: esPeso ? Number(stockGramos.value) : 0,
+        minimoGramos: esPeso ? Number(minimoGramos.value) : 0
     };
 
-    // VALIDACIONES
+    // VALIDACIONES GENERALES
     if (
         !p.nombre ||
         !p.categoria ||
         !p.marca ||
-        ![p.compra, p.venta, p.cantidad, p.minimo].every(Number.isFinite) ||
+        !["unidad", "peso"].includes(p.tipoVenta) ||
+        !Number.isFinite(p.compra) ||
+        !Number.isFinite(p.venta) ||
         p.compra < 0 ||
-        p.venta < 0 ||
-        p.cantidad < 0 ||
-        p.minimo < 0 ||
-        !Number.isInteger(p.cantidad) ||
-        !Number.isInteger(p.minimo)
+        p.venta < 0
     ) {
         aviso("Revisa los datos ingresados.", "red");
         return;
+    }
+
+    // VALIDACIONES POR UNIDAD
+    if (!esPeso) {
+        if (
+            !Number.isInteger(p.cantidad) ||
+            !Number.isInteger(p.minimo) ||
+            p.cantidad < 0 ||
+            p.minimo < 0
+        ) {
+            aviso("La cantidad y el stock mínimo deben ser números enteros.", "red");
+            return;
+        }
+    }
+
+    // VALIDACIONES POR PESO
+    if (esPeso) {
+        if (
+            !Number.isInteger(p.stockGramos) ||
+            !Number.isInteger(p.minimoGramos) ||
+            p.stockGramos < 0 ||
+            p.minimoGramos < 0
+        ) {
+            aviso("El stock en gramos debe ser un número entero.", "red");
+            return;
+        }
     }
 
     guardando = true;
@@ -502,7 +693,6 @@ form.addEventListener("submit", async function(e) {
 
             const datosAnteriores = datos.data();
 
-            // Si se cambia o asigna un código nuevo.
             if (p.codigo && p.codigo !== codigoOriginal) {
                 const referenciaCodigo = doc(db, "productos", p.codigo);
                 const duplicado = await getDoc(referenciaCodigo);
@@ -578,7 +768,6 @@ form.addEventListener("submit", async function(e) {
 
     } catch(error) {
         console.error("ERROR FIREBASE:", error);
-
         aviso("Error: " + error.message, "red");
 
     } finally {
@@ -592,7 +781,7 @@ form.addEventListener("submit", async function(e) {
 });
 
 // ======================================
-// 8. LISTAR PRODUCTOS EN TIEMPO REAL
+// 10. LISTAR PRODUCTOS EN TIEMPO REAL
 // ======================================
 
 onSnapshot(
@@ -605,7 +794,7 @@ onSnapshot(
         if (snapshot.empty) {
             lista.innerHTML = `
                 <tr>
-                    <td colspan="9">
+                    <td colspan="10">
                         Todavía no hay productos registrados.
                     </td>
                 </tr>
@@ -617,15 +806,28 @@ onSnapshot(
             const p = documento.data();
             const fila = document.createElement("tr");
 
+            const esPeso = p.tipoVenta === "peso";
+
+            const stockMostrar = esPeso
+                ? `${Number(p.stockGramos || 0).toLocaleString("es-PE")} g (${(Number(p.stockGramos || 0) / 1000).toFixed(2)} kg)`
+                : `${p.cantidad ?? 0} unidades`;
+
+            const minimoMostrar = esPeso
+                ? `${Number(p.minimoGramos || 0).toLocaleString("es-PE")} g`
+                : `${p.minimo ?? 0} unidades`;
+
             const valores = [
                 p.codigo || "Sin código",
                 p.nombre || "",
                 p.categoria || "",
                 p.marca || "",
+                esPeso ? "Por peso" : "Por unidad",
                 "S/ " + Number(p.compra || 0).toFixed(2),
-                "S/ " + Number(p.venta || 0).toFixed(2),
-                p.cantidad ?? 0,
-                p.minimo ?? 0
+                esPeso
+                    ? "S/ " + Number(p.venta || 0).toFixed(2) + " / kg"
+                    : "S/ " + Number(p.venta || 0).toFixed(2),
+                stockMostrar,
+                minimoMostrar
             ];
 
             valores.forEach(valor => {
@@ -673,6 +875,5 @@ onSnapshot(
 );
 
 </script>
-
 </body>
 </html>
