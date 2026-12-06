@@ -58,20 +58,100 @@ th{background:#f8fafc;color:#475569}
 .resultado:hover{background:#eff6ff}
 .resultado strong{display:block;color:#1e293b;margin-bottom:4px}
 .resultado small{color:#64748b;display:block}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-@media(max-width:600px){
-body{padding:10px}
-.panel{padding:15px}
-.header{align-items:flex-start;flex-direction:column}
-.scanbox{flex-direction:column}
-.receipt-actions{flex-direction:column}
+
+@media(max-width:900px){
+    .grid{grid-template-columns:1fr}
 }
-@media print{
-body{padding:0;background:white}
-body *{visibility:hidden}
-#boleta,#boleta *{visibility:visible}
-#boleta{position:absolute;left:0;top:0;width:100%;border:0;margin:0;padding:8mm;box-shadow:none}
-.no-print{display:none!important}
+
+@media(max-width:600px){
+    body{padding:10px}
+    .panel{padding:15px}
+    .header{align-items:flex-start;flex-direction:column}
+    .scanbox{flex-direction:column}
+    .receipt-actions{flex-direction:column}
+}
+
+/* IMPRESIÓN PARA HOIN HOP-E802 - PAPEL DE 80 MM */
+@page {
+    size: 80mm auto;
+    margin: 0;
+}
+
+@media print {
+    html, body {
+        width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    #boleta, #boleta * {
+        visibility: visible !important;
+    }
+
+    #boleta {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 3mm 4mm !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: white !important;
+        color: black !important;
+        overflow: visible !important;
+    }
+
+    #boleta * {
+        max-width: 100%;
+    }
+
+    #boleta .table-wrap {
+        overflow: visible !important;
+    }
+
+    #boleta table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+
+    #boleta th,
+    #boleta td {
+        padding: 5px 2px !important;
+        font-size: 10px !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    #boleta .receipt-head h2 {
+        font-size: 17px !important;
+    }
+
+    #boleta .receipt-meta {
+        font-size: 10px !important;
+    }
+
+    #boleta .total-line.total {
+        font-size: 17px !important;
+    }
+
+    #boleta .receipt-actions,
+    .no-print {
+        display: none !important;
+    }
+
+    #boleta .receipt-note {
+        font-size: 9px !important;
+    }
 }
 </style>
 </head>
@@ -273,7 +353,6 @@ import {
 
 // ======================================
 // 2. FUNCIÓN DE ELEMENTOS HTML
-// IMPORTANTE: SE DECLARA ANTES DE USARLA
 // ======================================
 
 const $ = id => document.getElementById(id);
@@ -528,7 +607,6 @@ async function buscarYAgregar() {
     $("resultados").innerHTML = "";
 
     try {
-        // PRIMERO BUSCAR CÓDIGO EXACTO
         const ref = doc(db, "productos", busqueda);
         const snapCodigo = await getDoc(ref);
 
@@ -537,7 +615,6 @@ async function buscarYAgregar() {
             return;
         }
 
-        // SI NO EXISTE EL CÓDIGO, BUSCAR POR NOMBRE
         const snapshot = await getDocs(collection(db, "productos"));
 
         const termino = busqueda.toLocaleLowerCase("es");
@@ -566,7 +643,6 @@ async function buscarYAgregar() {
             return;
         }
 
-        // MOSTRAR COINCIDENCIAS
         const contenedor = $("resultados");
         contenedor.innerHTML = "";
 
@@ -831,7 +907,6 @@ async function confirmarVenta() {
             db,
             async transaction => {
 
-                // Todas las lecturas se hacen antes de las escrituras.
                 const contadorSnap = await transaction.get(contadorRef);
                 const productosSnap = [];
 
