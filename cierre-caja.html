@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -39,34 +38,143 @@ th{background:#eff6ff;color:#1e3a8a}
 .metric-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:13px}
 .metric-row strong{font-variant-numeric:tabular-nums}
 #ticket{display:none}
+
 @media(max-width:900px){
  .stats{grid-template-columns:repeat(2,1fr)}
  .grid2{grid-template-columns:1fr}
 }
+
 @media(max-width:600px){
  body{padding:12px}
  .stats,.form-grid{grid-template-columns:1fr}
  .panel{padding:13px}
 }
-@media print{
- @page{size:58mm auto;margin:2mm}
- html,body{width:54mm!important;margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
- body *{visibility:hidden!important}
- #ticket,#ticket *{visibility:visible!important}
- #ticket{display:block!important;position:absolute;left:0;top:0;width:54mm!important;padding:0!important;font-family:Arial,sans-serif;font-size:9px;line-height:1.25}
- #ticket h1{font-size:14px;margin:0 0 5px;text-align:center}
- #ticket h2{font-size:11px;margin:9px 0 4px;border-bottom:1px dashed #000;padding-bottom:3px}
- #ticket .ticket-meta{font-size:9px;line-height:1.4;text-align:center;margin-bottom:7px}
- #ticket .sale-block{border-bottom:1px dashed #555;padding:5px 0}
- #ticket .sale-head,#ticket .ticket-row{display:flex;justify-content:space-between;gap:4px}
- #ticket .sale-head{font-weight:bold;margin-bottom:3px}
- #ticket .product-line{display:block;margin:3px 0}
- #ticket .product-name{font-weight:bold;overflow-wrap:anywhere}
- #ticket .product-detail{display:flex;justify-content:space-between;gap:3px}
- #ticket .ticket-row{padding:2px 0}
- #ticket .ticket-total{font-weight:bold;border-top:1px solid #000;margin-top:4px;padding-top:4px}
- #ticket .ticket-note{font-size:8px;text-align:center;margin-top:10px}
- .no-print{display:none!important}
+
+/* IMPRESIÓN TÉRMICA HOIN HOP-E802 - PAPEL 80 MM */
+@media print {
+ @page {
+  size: 80mm auto;
+  margin: 0;
+ }
+
+ html, body {
+  width: 80mm !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #fff !important;
+  color: #000 !important;
+ }
+
+ body > .container {
+  display: none !important;
+ }
+
+ body * {
+  visibility: hidden !important;
+ }
+
+ #ticket,
+ #ticket * {
+  visibility: visible !important;
+ }
+
+ #ticket {
+  display: block !important;
+  position: static !important;
+  width: 80mm !important;
+  max-width: 80mm !important;
+  margin: 0 !important;
+  padding: 2mm 4mm !important;
+  background: #fff !important;
+  color: #000 !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 10px !important;
+  line-height: 1.3 !important;
+  overflow: visible !important;
+ }
+
+ #ticket h1 {
+  font-size: 15px !important;
+  margin: 0 0 5px !important;
+  text-align: center !important;
+ }
+
+ #ticket h2 {
+  font-size: 11px !important;
+  margin: 9px 0 4px !important;
+  border-bottom: 1px dashed #000 !important;
+  padding-bottom: 3px !important;
+ }
+
+ #ticket .ticket-meta {
+  font-size: 9px !important;
+  line-height: 1.4 !important;
+  text-align: center !important;
+  margin-bottom: 7px !important;
+ }
+
+ #ticket .sale-block {
+  border-bottom: 1px dashed #555 !important;
+  padding: 6px 0 !important;
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+ }
+
+ #ticket .sale-head,
+ #ticket .ticket-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+ }
+
+ #ticket .sale-head {
+  font-weight: bold !important;
+  margin-bottom: 3px !important;
+ }
+
+ #ticket .product-line {
+  display: block !important;
+  margin: 5px 0 !important;
+ }
+
+ #ticket .product-name {
+  font-weight: bold !important;
+  overflow-wrap: anywhere !important;
+  margin-bottom: 3px !important;
+ }
+
+ #ticket .product-detail {
+  display: block !important;
+  font-size: 9px !important;
+  line-height: 1.5 !important;
+ }
+
+ #ticket .product-detail div {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+ }
+
+ #ticket .ticket-row {
+  padding: 2px 0 !important;
+ }
+
+ #ticket .ticket-total {
+  font-weight: bold !important;
+  border-top: 1px solid #000 !important;
+  margin-top: 4px !important;
+  padding-top: 4px !important;
+ }
+
+ #ticket .ticket-note {
+  font-size: 8px !important;
+  text-align: center !important;
+  margin-top: 10px !important;
+ }
+
+ .no-print {
+  display: none !important;
+ }
 }
 </style>
 </head>
@@ -80,6 +188,7 @@ th{background:#eff6ff;color:#1e3a8a}
   <div class="sub">Revisa las ventas, verifica los pagos y registra el cierre.</div>
   <div class="status" id="sessionStatus">Verificando sesión...</div>
  </div>
+
  <div class="actions">
   <a class="btn light" href="dashboard.html">← Dashboard</a>
   <button class="light" id="refreshBtn">↻ Actualizar</button>
@@ -90,23 +199,49 @@ th{background:#eff6ff;color:#1e3a8a}
 <div id="message" class="msg"></div>
 
 <section class="stats">
- <div class="stat"><span>Ventas pendientes de cierre</span><strong id="salesCount">0</strong></div>
- <div class="stat"><span>Ingresos pendientes</span><strong id="salesTotal">S/ 0.00</strong></div>
- <div class="stat"><span>Ventas en efectivo</span><strong id="cashSales">S/ 0.00</strong></div>
- <div class="stat"><span>Unidades vendidas</span><strong id="unitsCount">0</strong></div>
+ <div class="stat">
+  <span>Ventas pendientes de cierre</span>
+  <strong id="salesCount">0</strong>
+ </div>
+
+ <div class="stat">
+  <span>Ingresos pendientes</span>
+  <strong id="salesTotal">S/ 0.00</strong>
+ </div>
+
+ <div class="stat">
+  <span>Ventas en efectivo</span>
+  <strong id="cashSales">S/ 0.00</strong>
+ </div>
+
+ <div class="stat">
+  <span>Unidades vendidas</span>
+  <strong id="unitsCount">0</strong>
+ </div>
 </section>
 
 <div class="grid2">
+
  <section class="panel">
   <h2>🧾 Ventas de hoy pendientes de cierre</h2>
   <p class="muted">Solo aparecen las ventas que todavía no pertenecen a un cierre.</p>
+
   <div class="table-wrap">
    <table>
-    <thead><tr>
-     <th>Boleta</th><th>Hora</th><th>Cliente</th>
-     <th>Método de pago</th><th>Unidades</th><th>Total</th>
-    </tr></thead>
-    <tbody id="salesRows"><tr><td colspan="6">Cargando...</td></tr></tbody>
+    <thead>
+     <tr>
+      <th>Boleta</th>
+      <th>Hora</th>
+      <th>Cliente</th>
+      <th>Método de pago</th>
+      <th>Unidades</th>
+      <th>Total</th>
+     </tr>
+    </thead>
+
+    <tbody id="salesRows">
+     <tr><td colspan="6">Cargando...</td></tr>
+    </tbody>
    </table>
   </div>
  </section>
@@ -114,51 +249,73 @@ th{background:#eff6ff;color:#1e3a8a}
  <section class="panel">
   <h2>📊 Resumen por método de pago</h2>
   <div id="paymentSummary"></div>
+
   <div class="metric-row">
    <span>Total de ventas pendientes</span>
    <strong id="summaryTotal">S/ 0.00</strong>
   </div>
  </section>
+
 </div>
 
 <section class="panel">
  <h2>💵 1. Cierre de efectivo (dinero físico)</h2>
- <p class="muted">Aquí solo se cuadra el dinero que debe estar físicamente en caja. Yape, Plin y tarjeta no se suman al efectivo.</p>
+
+ <p class="muted">
+  Aquí solo se cuadra el dinero que debe estar físicamente en caja.
+  Yape, Plin y tarjeta no se suman al efectivo.
+ </p>
+
  <div class="form-grid">
+
   <div>
    <label for="openingCash">Efectivo inicial de caja (S/)</label>
    <input id="openingCash" type="number" min="0" step="0.01" value="0">
   </div>
+
   <div>
    <label for="cashCounted">Efectivo contado físicamente (S/) *</label>
    <input id="cashCounted" type="number" min="0" step="0.01" placeholder="Ej. 350.00">
   </div>
+
   <div>
    <label for="cashOut">Retiros / gastos pagados desde caja (S/)</label>
    <input id="cashOut" type="number" min="0" step="0.01" value="0">
   </div>
+
   <div>
    <label for="closingNotes">Observaciones del efectivo</label>
    <textarea id="closingNotes" rows="2" placeholder="Faltante, sobrante o gastos..."></textarea>
   </div>
+
  </div>
+
  <div class="metric-row" style="margin-top:14px">
-  <span>Efectivo esperado</span><strong id="expectedCash">S/ 0.00</strong>
+  <span>Efectivo esperado</span>
+  <strong id="expectedCash">S/ 0.00</strong>
  </div>
+
  <div class="metric-row">
-  <span>Diferencia de efectivo</span><strong id="difference">S/ 0.00</strong>
+  <span>Diferencia de efectivo</span>
+  <strong id="difference">S/ 0.00</strong>
  </div>
 </section>
 
 <section class="panel">
  <h2>📲 2. Conciliación de pagos digitales y tarjeta</h2>
- <p class="muted">Consulta tus aplicaciones o cuenta bancaria e ingresa cuánto recibiste realmente por cada método.</p>
+
+ <p class="muted">
+  Consulta tus aplicaciones o cuenta bancaria e ingresa cuánto recibiste realmente por cada método.
+ </p>
+
  <div id="digitalVerification" class="form-grid"></div>
  <div id="digitalDifferences" style="margin-top:8px"></div>
+
  <div class="metric-row" style="margin-top:14px">
   <span>Total registrado en métodos digitales y tarjeta</span>
   <strong id="digitalRegisteredTotal">S/ 0.00</strong>
  </div>
+
  <div class="metric-row">
   <span>Total recibido que verificaste</span>
   <strong id="digitalReceivedTotal">Pendiente</strong>
@@ -167,49 +324,89 @@ th{background:#eff6ff;color:#1e3a8a}
 
 <section class="panel">
  <h2>✅ 3. Confirmar cierre completo</h2>
- <p class="muted">El cierre se guardará cuando hayas contado el efectivo y verificado cada método de pago que tuvo ventas.</p>
+
+ <p class="muted">
+  El cierre se guardará cuando hayas contado el efectivo y verificado cada método de pago que tuvo ventas.
+ </p>
+
  <div class="actions" style="margin-top:16px">
   <button class="green" id="closeBtn">✓ Confirmar cierre de caja</button>
  </div>
+
  <p class="muted">Las ventas cerradas se conservarán en el historial.</p>
 </section>
 
 <section class="panel">
  <h2>📚 Historial de cierres</h2>
+
  <div class="table-wrap">
   <table>
-   <thead><tr>
-    <th>Fecha y hora</th><th>Ventas</th><th>Ingresos</th>
-    <th>Efectivo esperado</th><th>Efectivo contado</th>
-    <th>Diferencia</th><th>Usuario</th><th>Acción</th>
-   </tr></thead>
-   <tbody id="closuresRows"><tr><td colspan="8">Cargando...</td></tr></tbody>
+   <thead>
+    <tr>
+     <th>Fecha y hora</th>
+     <th>Ventas</th>
+     <th>Ingresos</th>
+     <th>Efectivo esperado</th>
+     <th>Efectivo contado</th>
+     <th>Diferencia</th>
+     <th>Usuario</th>
+     <th>Acción</th>
+    </tr>
+   </thead>
+
+   <tbody id="closuresRows">
+    <tr><td colspan="8">Cargando...</td></tr>
+   </tbody>
   </table>
  </div>
 </section>
+
 </div>
 
+<!-- BOLETA DE IMPRESIÓN -->
 <section id="ticket">
  <h1>CIERRE DE CAJA</h1>
  <div class="ticket-meta" id="ticketMeta"></div>
+
  <h2>DETALLE DE VENTAS</h2>
  <div id="ticketSales"></div>
+
  <h2>RESUMEN DE PAGOS</h2>
  <div id="ticketPayments"></div>
+
  <h2>VERIFICACIÓN DE PAGOS</h2>
  <div id="ticketVerification"></div>
+
  <h2>RESUMEN DE CAJA</h2>
  <div id="ticketClosing"></div>
- <p class="ticket-note">Documento interno de control de caja. No es comprobante electrónico SUNAT.</p>
+
+ <p class="ticket-note">
+  Documento interno de control de caja. No es comprobante electrónico SUNAT.
+ </p>
 </section>
 
 <script type="module">
+
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
 import {
- getFirestore,collection,getDocs,doc,addDoc,updateDoc,
- writeBatch,serverTimestamp
+ getFirestore,
+ collection,
+ getDocs,
+ doc,
+ addDoc,
+ updateDoc,
+ writeBatch,
+ serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+ getAuth,
+ onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+
+/* FIREBASE: CONFIGURACIÓN ORIGINAL */
 
 const firebaseConfig={
  apiKey:"AIzaSyBMHH7tdFm5EpZazWSe604_05UH_ljszGI",
@@ -223,66 +420,104 @@ const firebaseConfig={
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 const auth=getAuth(app);
+
 const $=id=>document.getElementById(id);
 
-let user=null,pendingSales=[],closures=[];
+let user=null;
+let pendingSales=[];
+let closures=[];
+
 const money=n=>"S/ "+Number(n||0).toFixed(2);
 const safe=v=>String(v??"—");
+
+
+/* FECHAS */
 
 function localDateKey(d){
  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
+
 function saleDate(v){
  if(v.creadoEn?.toDate)return v.creadoEn.toDate();
+
  if(v.fechaTexto){
   const d=new Date(v.fechaTexto);
   if(!Number.isNaN(d.getTime()))return d;
  }
+
  return null;
 }
+
 function isToday(v){
  const d=saleDate(v);
  return !!d&&localDateKey(d)===localDateKey(new Date());
 }
+
+
+/* MENSAJES */
+
 function showMessage(text,type="ok"){
  $("message").textContent=text;
  $("message").className="msg "+type;
 }
+
 function clearMessage(){
  $("message").textContent="";
  $("message").className="msg";
 }
 
+
+/* TOTALES POR MÉTODO DE PAGO */
+
 function paymentTotals(sales){
  const totals={};
+
  sales.forEach(v=>{
   const method=v.metodoPago||"No especificado";
   totals[method]=(totals[method]||0)+Number(v.total||0);
  });
+
  return totals;
 }
+
+
+/* CANTIDAD DE UNIDADES */
+
 function unitsOf(v){
  return (v.items||[]).reduce((n,i)=>n+Number(i.cantidad||0),0);
 }
+
+
+/* TOTALES ACTUALES */
+
 function currentTotals(){
  const total=pendingSales.reduce((n,v)=>n+Number(v.total||0),0);
+
  const cash=pendingSales
   .filter(v=>(v.metodoPago||"").toLowerCase()==="efectivo")
   .reduce((n,v)=>n+Number(v.total||0),0);
+
  const units=pendingSales.reduce((n,v)=>n+unitsOf(v),0);
+
  return {total,cash,units};
 }
 
+
 /* VERIFICACIÓN DE PAGOS DIGITALES Y TARJETA */
+
 function renderDigitalVerification(){
+
  const payments=paymentTotals(pendingSales);
  const container=$("digitalVerification");
+
  container.innerHTML="";
 
  Object.entries(payments)
  .filter(([name])=>name.toLowerCase()!=="efectivo")
  .forEach(([name,registered])=>{
+
   const wrap=document.createElement("div");
+
   const label=document.createElement("label");
   label.textContent=`${name} recibido realmente (S/) · Registrado: ${money(registered)}`;
 
@@ -293,85 +528,136 @@ function renderDigitalVerification(){
   input.placeholder="Monto recibido según tu aplicación";
   input.dataset.paymentMethod=name;
   input.className="digital-received";
+
   input.addEventListener("input",updateDigitalDifferences);
 
   wrap.append(label,input);
   container.appendChild(wrap);
+
  });
+
  updateDigitalDifferences();
 }
 
+
 function getDigitalVerification(){
- const received={},differences={};
+
+ const received={};
+ const differences={};
+
  const registered=paymentTotals(pendingSales);
 
  document.querySelectorAll(".digital-received").forEach(input=>{
+
   const method=input.dataset.paymentMethod;
+
   received[method]=Number(input.value);
   differences[method]=received[method]-(registered[method]||0);
+
  });
+
  return {received,differences};
 }
 
+
 function updateDigitalDifferences(){
+
  const box=$("digitalDifferences");
+
  box.innerHTML="";
+
  const registered=paymentTotals(pendingSales);
 
  document.querySelectorAll(".digital-received").forEach(input=>{
+
   const method=input.dataset.paymentMethod;
   const expected=Number(registered[method]||0);
   const value=input.value===""?null:Number(input.value);
 
   const row=document.createElement("div");
   row.className="metric-row";
+
   const label=document.createElement("span");
   label.textContent=`Diferencia ${method}`;
+
   const amount=document.createElement("strong");
 
   if(value===null){
+
    amount.textContent="Pendiente de verificar";
    amount.style.color="#64748b";
+
   }else{
+
    const diff=value-expected;
+
    amount.textContent=money(diff);
    amount.style.color=diff===0?"#15803d":"#b91c1c";
+
   }
+
   row.append(label,amount);
   box.appendChild(row);
+
  });
 
  const methods=Object.entries(registered)
   .filter(([name])=>name.toLowerCase()!=="efectivo");
- const registeredTotal=methods.reduce((sum,[,value])=>sum+Number(value||0),0);
 
- let receivedTotal=0,allFilled=true;
+ const registeredTotal=methods.reduce(
+  (sum,[,value])=>sum+Number(value||0),0
+ );
+
+ let receivedTotal=0;
+ let allFilled=true;
+
  document.querySelectorAll(".digital-received").forEach(input=>{
-  if(input.value==="")allFilled=false;
-  else receivedTotal+=Number(input.value||0);
+
+  if(input.value===""){
+   allFilled=false;
+  }else{
+   receivedTotal+=Number(input.value||0);
+  }
+
  });
 
  $("digitalRegisteredTotal").textContent=money(registeredTotal);
- $("digitalReceivedTotal").textContent=allFilled?money(receivedTotal):"Pendiente";
+
+ $("digitalReceivedTotal").textContent=
+  allFilled?money(receivedTotal):"Pendiente";
 }
 
+
 /* MOSTRAR VENTAS */
+
 function render(){
+
  const t=currentTotals();
+
  $("salesCount").textContent=pendingSales.length;
  $("salesTotal").textContent=money(t.total);
  $("cashSales").textContent=money(t.cash);
  $("unitsCount").textContent=t.units;
  $("summaryTotal").textContent=money(t.total);
+
  $("salesRows").innerHTML="";
 
  if(!pendingSales.length){
-  $("salesRows").innerHTML='<tr><td colspan="6">No hay ventas pendientes de cierre.</td></tr>';
+
+  $("salesRows").innerHTML=
+   '<tr><td colspan="6">No hay ventas pendientes de cierre.</td></tr>';
+
  }else{
-  pendingSales.sort((a,b)=>(saleDate(a)?.getTime()||0)-(saleDate(b)?.getTime()||0));
+
+  pendingSales.sort((a,b)=>
+   (saleDate(a)?.getTime()||0)-(saleDate(b)?.getTime()||0)
+  );
+
   pendingSales.forEach(v=>{
+
    const d=saleDate(v);
    const tr=document.createElement("tr");
+
    [
     v.numeroBoleta||v.id,
     d?d.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"—",
@@ -380,87 +666,132 @@ function render(){
     unitsOf(v),
     money(v.total)
    ].forEach(x=>{
+
     const td=document.createElement("td");
     td.textContent=safe(x);
     tr.appendChild(td);
+
    });
+
    $("salesRows").appendChild(tr);
+
   });
+
  }
 
  const payments=paymentTotals(pendingSales);
+
  $("paymentSummary").innerHTML="";
+
  Object.entries(payments).forEach(([name,value])=>{
+
   const row=document.createElement("div");
   row.className="metric-row";
+
   const a=document.createElement("span");
   a.textContent=name;
+
   const b=document.createElement("strong");
   b.textContent=money(value);
+
   row.append(a,b);
+
   $("paymentSummary").appendChild(row);
+
  });
 
  if(!Object.keys(payments).length){
   $("paymentSummary").innerHTML='<p class="muted">Sin pagos registrados.</p>';
  }
+
  renderDigitalVerification();
  updateCashCalculation();
 }
 
+
 /* CÁLCULO DE EFECTIVO */
+
 function updateCashCalculation(){
+
  const opening=Number($("openingCash").value||0);
  const out=Number($("cashOut").value||0);
  const cash=currentTotals().cash;
+
  const expected=opening+cash-out;
+
  const counted=Number($("cashCounted").value||0);
  const diff=counted-expected;
 
  $("expectedCash").textContent=money(expected);
  $("difference").textContent=money(diff);
- $("difference").style.color=diff<0?"#b91c1c":diff>0?"#b45309":"#15803d";
+
+ $("difference").style.color=
+  diff<0?"#b91c1c":diff>0?"#b45309":"#15803d";
 }
 
+
 /* CARGAR FIREBASE */
+
 async function loadData(){
+
  $("refreshBtn").disabled=true;
  clearMessage();
 
  try{
+
   const [salesSnap,closuresSnap]=await Promise.all([
    getDocs(collection(db,"ventas")),
    getDocs(collection(db,"cierresCaja"))
   ]);
 
   const all=salesSnap.docs.map(d=>({id:d.id,...d.data()}));
+
   pendingSales=all.filter(v=>isToday(v)&&!v.cierreCajaId);
 
   closures=closuresSnap.docs.map(d=>({id:d.id,...d.data()}))
-   .sort((a,b)=>(b.closedAt?.toMillis?.()||0)-(a.closedAt?.toMillis?.()||0));
+   .sort((a,b)=>
+    (b.closedAt?.toMillis?.()||0)-(a.closedAt?.toMillis?.()||0)
+   );
 
   $("sessionStatus").textContent=
    `Sesión activa: ${user.email||"Usuario"} · ${pendingSales.length} ventas pendientes`;
 
   render();
   renderClosures();
+
  }catch(e){
+
   console.error(e);
-  showMessage("Error cargando caja: "+(e.code||e.message)+". Revisa Firestore.","error");
+
+  showMessage(
+   "Error cargando caja: "+(e.code||e.message)+". Revisa Firestore.",
+   "error"
+  );
+
  }finally{
+
   $("refreshBtn").disabled=false;
+
  }
 }
 
+
 /* HISTORIAL */
+
 function renderClosures(){
+
  $("closuresRows").innerHTML="";
+
  if(!closures.length){
-  $("closuresRows").innerHTML='<tr><td colspan="8">Todavía no hay cierres registrados.</td></tr>';
+
+  $("closuresRows").innerHTML=
+   '<tr><td colspan="8">Todavía no hay cierres registrados.</td></tr>';
+
   return;
  }
 
  closures.forEach(c=>{
+
   const d=c.closedAt?.toDate?.();
   const tr=document.createElement("tr");
 
@@ -473,35 +804,55 @@ function renderClosures(){
    money(c.difference),
    c.userEmail||"—"
   ].forEach(v=>{
+
    const td=document.createElement("td");
    td.textContent=safe(v);
    tr.appendChild(td);
+
   });
 
   const td=document.createElement("td");
+
   const btn=document.createElement("button");
   btn.className="primary";
   btn.textContent="Ver / imprimir";
+
   btn.addEventListener("click",()=>printClosure(c.id));
+
   td.appendChild(btn);
   tr.appendChild(td);
+
   $("closuresRows").appendChild(tr);
+
  });
+
 }
 
+
 /* IMPRESIÓN */
+
 function addTicketRow(container,label,value,bold=false){
+
  const row=document.createElement("div");
+
  row.className="ticket-row"+(bold?" ticket-total":"");
+
  const left=document.createElement("span");
  left.textContent=label;
+
  const right=document.createElement("strong");
  right.textContent=value;
+
  row.append(left,right);
+
  container.appendChild(row);
 }
 
+
+/* CONSTRUIR BOLETA */
+
 function buildPrint(sales,meta,payments,closing,verification={}){
+
  $("ticketMeta").textContent=meta;
  $("ticketSales").innerHTML="";
 
@@ -509,110 +860,261 @@ function buildPrint(sales,meta,payments,closing,verification={}){
   (saleDate(a)?.getTime()||0)-(saleDate(b)?.getTime()||0)
  );
 
- if(!ordered.length)$("ticketSales").textContent="No hay ventas registradas.";
+ if(!ordered.length){
+  $("ticketSales").textContent="No hay ventas registradas.";
+ }
 
  ordered.forEach(v=>{
+
   const block=document.createElement("div");
   block.className="sale-block";
 
   const date=saleDate(v);
+
   const head=document.createElement("div");
   head.className="sale-head";
 
   const number=document.createElement("span");
   number.textContent=v.numeroBoleta||v.id||"Venta";
+
   const total=document.createElement("strong");
   total.textContent=money(v.total);
+
   head.append(number,total);
   block.appendChild(head);
 
   const info=document.createElement("div");
-  info.textContent=`${date?date.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"Hora —"} · ${v.cliente||"Cliente general"}`;
+
+  info.textContent=
+   `${date?date.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"}):"Hora —"} · ${v.cliente||"Cliente general"}`;
+
   block.appendChild(info);
 
   (v.items||[]).forEach(item=>{
-   const qty=Number(item.cantidad||0);
-   const price=Number(item.precio||0);
-   const amount=Number(item.importe??qty*price);
 
    const line=document.createElement("div");
    line.className="product-line";
 
    const name=document.createElement("div");
    name.className="product-name";
-   name.textContent=item.nombre||"Producto";
+
+   name.textContent=item.nombre||item.productoNombre||"Producto";
+
+
+   /* PESO DEL PRODUCTO */
+
+   const rawWeight=
+    item.peso??
+    item.pesoKg??
+    item.kilos??
+    item.cantidadKg??
+    item.cantidad??
+    null;
+
+   const hasWeight=rawWeight!==null&&rawWeight!=="";
+
+   const weight=hasWeight?Number(rawWeight):0;
+
+
+   /* PRECIO POR KILO */
+
+   const pricePerKg=Number(
+    item.precioKilo??
+    item.precioPorKilo??
+    item.precioKg??
+    item.precio??
+    0
+   );
+
+
+   /* IMPORTE */
+
+   const amount=Number(
+    item.importe??
+    item.subtotal??
+    (weight*pricePerKg)
+   );
+
+
+   /* DETALLE DEL PRODUCTO */
 
    const detail=document.createElement("div");
    detail.className="product-detail";
 
-   const quantity=document.createElement("span");
-   quantity.textContent=`${qty} x ${money(price)}`;
 
-   const subtotal=document.createElement("strong");
-   subtotal.textContent=money(amount);
+   /* FILA PESO */
 
-   detail.append(quantity,subtotal);
+   const weightRow=document.createElement("div");
+
+   const weightLabel=document.createElement("span");
+   weightLabel.textContent="Peso:";
+
+   const weightText=document.createElement("strong");
+
+   weightText.textContent=
+    hasWeight?`${weight.toFixed(3)} kg`:"—";
+
+   weightRow.append(weightLabel,weightText);
+
+
+   /* FILA PRECIO POR KILO */
+
+   const priceRow=document.createElement("div");
+
+   const priceLabel=document.createElement("span");
+   priceLabel.textContent="Precio por kilo:";
+
+   const priceText=document.createElement("strong");
+   priceText.textContent=money(pricePerKg);
+
+   priceRow.append(priceLabel,priceText);
+
+
+   /* FILA IMPORTE */
+
+   const amountRow=document.createElement("div");
+
+   const amountLabel=document.createElement("span");
+   amountLabel.textContent="Importe:";
+
+   const amountText=document.createElement("strong");
+   amountText.textContent=money(amount);
+
+   amountRow.append(amountLabel,amountText);
+
+
+   detail.append(weightRow,priceRow,amountRow);
+
    line.append(name,detail);
+
    block.appendChild(line);
+
   });
 
+
+  /* MÉTODO DE PAGO */
+
   const method=document.createElement("div");
-  method.textContent=`Pago: ${v.metodoPago||"No especificado"}`;
+
+  method.textContent=
+   `Pago: ${v.metodoPago||"No especificado"}`;
+
   block.appendChild(method);
+
   $("ticketSales").appendChild(block);
+
  });
+
+
+ /* RESUMEN DE PAGOS */
 
  $("ticketPayments").innerHTML="";
+
  Object.entries(payments||{}).forEach(([method,value])=>
-  addTicketRow($("ticketPayments"),method,money(value))
+  addTicketRow(
+   $("ticketPayments"),
+   method,
+   money(value)
+  )
  );
 
- const grandTotal=Object.values(payments||{}).reduce((a,b)=>a+Number(b||0),0);
- addTicketRow($("ticketPayments"),"TOTAL VENDIDO",money(grandTotal),true);
+ const grandTotal=Object.values(payments||{})
+  .reduce((a,b)=>a+Number(b||0),0);
+
+ addTicketRow(
+  $("ticketPayments"),
+  "TOTAL VENDIDO",
+  money(grandTotal),
+  true
+ );
+
+
+ /* VERIFICACIÓN DE PAGOS */
 
  $("ticketVerification").innerHTML="";
+
  Object.entries(verification.received||{}).forEach(([method,received])=>{
-  addTicketRow($("ticketVerification"),`${method} recibido`,money(received));
-  addTicketRow($("ticketVerification"),`Diferencia ${method}`,money((verification.differences||{})[method]||0));
+
+  addTicketRow(
+   $("ticketVerification"),
+   `${method} recibido`,
+   money(received)
+  );
+
+  addTicketRow(
+   $("ticketVerification"),
+   `Diferencia ${method}`,
+   money((verification.differences||{})[method]||0)
+  );
+
  });
 
+
+ /* RESUMEN DE CAJA */
+
  $("ticketClosing").innerHTML="";
+
  Object.entries(closing||{}).forEach(([label,value])=>
-  addTicketRow($("ticketClosing"),label,String(value))
+  addTicketRow(
+   $("ticketClosing"),
+   label,
+   String(value)
+  )
  );
+
 }
 
+
+/* IMPRIMIR VENTAS DE HOY */
+
 function printToday(){
+
  const t=currentTotals();
+
  buildPrint(
   pendingSales,
+
   "Fecha: "+new Date().toLocaleString("es-PE")+" | "+(user.email||""),
+
   paymentTotals(pendingSales),
+
   {
    "Ventas pendientes":pendingSales.length,
    "Total vendido":money(t.total),
    "Efectivo de ventas":money(t.cash)
   }
  );
+
  window.print();
 }
 
+
 /* IMPRIMIR CIERRE ANTERIOR */
+
 async function printClosure(id){
+
  const c=closures.find(x=>x.id===id);
+
  if(!c)return;
 
  try{
+
   const salesSnap=await getDocs(collection(db,"ventas"));
-  const sales=salesSnap.docs.map(d=>({id:d.id,...d.data()}))
+
+  const sales=salesSnap.docs
+   .map(d=>({id:d.id,...d.data()}))
    .filter(v=>v.cierreCajaId===id);
 
   const d=c.closedAt?.toDate?.();
 
   buildPrint(
+
    sales,
+
    "Cierre: "+(d?d.toLocaleString("es-PE"):"—")+" | "+(c.userEmail||""),
+
    c.paymentTotals||{},
+
    {
     "Cantidad de ventas":c.salesCount??sales.length,
     "Total vendido":money(c.totalSales),
@@ -624,31 +1126,56 @@ async function printClosure(id){
     "Diferencia efectivo":money(c.difference),
     "Observaciones":c.notes||"Ninguna"
    },
+
    {
     received:c.receivedPaymentTotals||{},
     differences:c.paymentDifferences||{}
    }
+
   );
+
   window.print();
+
  }catch(e){
+
   console.error(e);
-  showMessage("No se pudo recuperar el detalle del cierre: "+e.message,"error");
+
+  showMessage(
+   "No se pudo recuperar el detalle del cierre: "+e.message,
+   "error"
+  );
+
  }
 }
 
+
 /* CONFIRMAR CIERRE */
+
 async function closeCash(){
+
  clearMessage();
 
  if(!pendingSales.length){
-  showMessage("No hay ventas pendientes para cerrar hoy.","error");
+
+  showMessage(
+   "No hay ventas pendientes para cerrar hoy.",
+   "error"
+  );
+
   return;
  }
 
  const countedRaw=$("cashCounted").value;
+
  if(countedRaw===""){
-  showMessage("Ingresa el efectivo contado para confirmar el cierre.","error");
+
+  showMessage(
+   "Ingresa el efectivo contado para confirmar el cierre.",
+   "error"
+  );
+
   $("cashCounted").focus();
+
   return;
  }
 
@@ -657,74 +1184,118 @@ async function closeCash(){
  const counted=Number(countedRaw);
 
  if([opening,cashOut,counted].some(n=>!Number.isFinite(n)||n<0)){
-  showMessage("Los importes deben ser números válidos y no negativos.","error");
+
+  showMessage(
+   "Los importes deben ser números válidos y no negativos.",
+   "error"
+  );
+
   return;
  }
 
  const t=currentTotals();
  const expected=opening+t.cash-cashOut;
  const difference=counted-expected;
+
  const payment=paymentTotals(pendingSales);
  const count=pendingSales.length;
+
  const verification=getDigitalVerification();
 
  const missing=Object.keys(payment)
+
   .filter(method=>method.toLowerCase()!=="efectivo")
+
   .filter(method=>{
+
    const input=[...document.querySelectorAll(".digital-received")]
     .find(el=>el.dataset.paymentMethod===method);
+
    return !input||input.value==="";
+
   });
 
  if(missing.length){
-  showMessage("Ingresa cuánto recibiste realmente en: "+missing.join(", "),"error");
+
+  showMessage(
+   "Ingresa cuánto recibiste realmente en: "+missing.join(", "),
+   "error"
+  );
+
   return;
  }
 
  if(!confirm(`Vas a cerrar ${count} ventas por ${money(t.total)}. ¿Continuar?`))return;
 
  const btn=$("closeBtn");
+
  btn.disabled=true;
  btn.textContent="Procesando cierre...";
 
  try{
+
   const closureRef=await addDoc(collection(db,"cierresCaja"),{
+
    fechaKey:localDateKey(new Date()),
+
    salesCount:count,
    totalSales:t.total,
    cashSales:t.cash,
+
    paymentTotals:payment,
    receivedPaymentTotals:verification.received,
    paymentDifferences:verification.differences,
+
    openingCash:opening,
    cashOut,
    expectedCash:expected,
    cashCounted:counted,
    difference,
+
    notes:$("closingNotes").value.trim(),
+
    userUid:user.uid,
    userEmail:user.email||"",
+
    status:"procesando",
+
    createdAt:serverTimestamp()
+
   });
 
+
+  /* ASIGNAR VENTAS AL CIERRE */
+
   for(let i=0;i<pendingSales.length;i+=400){
+
    const batch=writeBatch(db);
+
    pendingSales.slice(i,i+400).forEach(v=>{
+
     batch.update(doc(db,"ventas",v.id),{
      cierreCajaId:closureRef.id,
      cerradoEn:serverTimestamp()
     });
+
    });
+
    await batch.commit();
+
   }
 
+
+  /* FINALIZAR CIERRE */
+
   await updateDoc(closureRef,{
+
    status:"cerrado",
    closedAt:serverTimestamp()
+
   });
 
-  showMessage("Cierre registrado. Las ventas permanecen en el historial.");
+  showMessage(
+   "Cierre registrado. Las ventas permanecen en el historial."
+  );
 
   $("cashCounted").value="";
   $("openingCash").value="0";
@@ -732,44 +1303,73 @@ async function closeCash(){
   $("closingNotes").value="";
 
   await loadData();
+
   await printClosure(closureRef.id);
 
  }catch(e){
+
   console.error(e);
-  showMessage("No se pudo completar el cierre: "+(e.code||e.message)+". Revisa Firestore antes de repetir.","error");
+
+  showMessage(
+   "No se pudo completar el cierre: "+(e.code||e.message)+". Revisa Firestore antes de repetir.",
+   "error"
+  );
+
  }finally{
+
   btn.disabled=false;
   btn.textContent="✓ Confirmar cierre de caja";
+
  }
 }
 
+
 /* AUTENTICACIÓN */
+
 const currentUser=await new Promise(resolve=>{
+
  const unsub=onAuthStateChanged(auth,u=>{
+
   unsub();
   resolve(u);
+
  });
+
 });
 
 if(!currentUser){
+
  location.replace("login.html");
+
  throw new Error("Sesión no iniciada");
+
 }
 
 user=currentUser;
-$("sessionStatus").textContent="Sesión activa: "+(user.email||"Usuario");
+
+$("sessionStatus").textContent=
+ "Sesión activa: "+(user.email||"Usuario");
+
 
 /* EVENTOS */
+
 $("refreshBtn").addEventListener("click",loadData);
+
 $("printBtn").addEventListener("click",printToday);
+
 $("closeBtn").addEventListener("click",closeCash);
 
 ["openingCash","cashCounted","cashOut"].forEach(id=>{
+
  $(id).addEventListener("input",updateCashCalculation);
+
 });
 
+
 /* INICIAR */
+
 loadData();
+
 </script>
 </body>
 </html>
